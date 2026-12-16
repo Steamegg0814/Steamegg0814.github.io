@@ -122,6 +122,11 @@ main{padding-top:20px;padding-bottom:40px}
 .pc b{display:block;font-size:15px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pc .meta{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc .tag{position:absolute;right:8px;bottom:8px}
+.pc{min-height:112px;padding-bottom:40px}
+.tbl{position:absolute;left:8px;bottom:6px;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--food);background:var(--foods);border-radius:999px;padding:5px 9px}
+.tbl .i{width:13px;height:13px}
+.lim{color:var(--food);font-weight:700}
+body.dragging .days .d.no{opacity:.25}
 .newc{flex:none;width:96px;border:1.5px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:13px;min-height:92px}
 .pempty{color:var(--mute);font-size:13px;align-self:center;padding:0 4px;flex:none;max-width:220px}
 @media(max-width:959px){
@@ -415,7 +420,7 @@ function render(){
   if(r.late)m+=`<span class="late">趕不上 ${esc(it.fixed)}，晚 ${r.late} 分</span>`;
   const note=it.note||(it.sid&&SM[it.sid][7])||'';
   const endT=it.k==='flight'?(it.arr?'抵 '+it.arr:''):fm(r.e);
-  const meta=[it.k==='flight'?'':(it.addr?shortAddr(it.addr):a[0]),it.dur&&it.k!=='flight'?`${it.dur} 分`:'',it.fixed&&it.k!=='flight'?`固定 ${esc(it.fixed)}`:''].filter(Boolean).join(' · ');
+  const meta=[it.k==='flight'?'':(it.addr?shortAddr(it.addr):a[0]),it.dur&&it.k!=='flight'?`${it.dur} 分`:'',it.fixed&&it.k!=='flight'?`固定 ${esc(it.fixed)}`:'',onlyTxt(it)].filter(Boolean).join(' · ')+(allowed(it,st.cur)?'':' · 不在可訂日期');
   return`<li class="st k-${it.k}${it.lock?' locked':''}" data-id="${it.id}"><div class="mv">${m}</div>
   <div class="it"><div class="tm num">${fm(r.s)}<small>${endT}</small></div>
   <div class="card" data-edit="${it.id}" role="button" tabindex="0"><div class="ct">${it.k==='flight'?ic('plane'):''}<b>${esc(nm(it))}</b><span class="tag">${it.lock?'確定':KIND[it.k][0]}</span></div>
@@ -430,7 +435,7 @@ function renderPool(){
  $('pcount').textContent=st.pool.length?` ${st.pool.length}`:'';
  $('pf').innerHTML=chips('pf',[['all','全部'],['food','餐廳'],['spot','景點'],['shop','購物']].map(([k,l])=>[k,l+(counts[k]?' '+counts[k]:'')]),pf);
  const list=st.pool.filter(x=>pf==='all'||x.k===pf);
- $('pool').innerHTML=list.map(it=>{const a=area(it);return`<li class="pc k-${it.k}" data-id="${it.id}" tabindex="0"><b>${esc(nm(it))}</b><div class="meta">${esc(it.addr?shortAddr(it.addr):(a?a[0]:''))}${it.lat==null&&!it.sid?' · 未設地址':''}</div><div class="meta">${+it.dur||0} 分</div><span class="tag">${KIND[it.k][0]}</span></li>`}).join('')
+ $('pool').innerHTML=list.map(it=>{const a=area(it);return`<li class="pc k-${it.k}" data-id="${it.id}" tabindex="0"><b>${esc(nm(it))}</b><div class="meta">${esc(it.addr?shortAddr(it.addr):(a?a[0]:''))}${it.lat==null&&!it.sid?' · 未設地址':''}</div><div class="meta">${+it.dur||0} 分</div>${it.only&&it.only.length?'<div class="meta lim">'+esc(onlyTxt(it))+'</div>':''}${it.k==='food'?`<a class="tbl" href="${esc(safeUrl(it.link)&&/tabelog/.test(it.link)?it.link:tabe(pt(it).area,nm(it)))}" target="_blank" rel="noopener">${ic('fork')}Tabelog</a>`:''}<span class="tag">${KIND[it.k][0]}</span></li>`}).join('')
   +(st.pool.length?'':'<li class="pempty" data-empty="1">按「新卡片」加想去的餐廳或景點，再長按拖到上面的行程裡。</li>');
 }
 
@@ -466,7 +471,10 @@ function undo(){const s=hist.pop();if(!s){toast('沒有可以復原的了',1);re
 let tt;function toast(m,noUndo){if(noUndo||!/刪除這筆/.test(m))xundo=null;$('tmsg').textContent=m;$('tundo').style.display=noUndo?'none':'';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3000)}
 function appendIdx(items){let idx=items.length;while(idx>0&&items[idx-1].k==='flight'&&!items[idx-1].arr)idx--;if(idx>0&&items[idx-1].name==='成田機場 報到')idx--;return idx}
 // 把卡片搬到 dest（-1 = 候選匣，其他 = 第幾天）；idx 不給就放最後
+const allowed=(it,d)=>d<0||!it.only||!it.only.length||it.only.includes(st.days[d].d);
+const onlyTxt=it=>it.only&&it.only.length?'限 '+it.only.slice().sort().map(d=>dl(d).md).join('、'):'';
 function moveTo(id,dest,idx){const f=findIt(id);if(!f)return;if(f.it.lock&&dest<0){toast('確定行程不能移出',1);render();return}
+ if(!allowed(f.it,dest)){toast(`「${nm(f.it)}」${onlyTxt(f.it)}`,1);render();return}
  snap();f.list.splice(f.i,1);const list=dest<0?st.pool:st.days[dest].items;
  if(idx==null||idx>list.length)idx=dest<0?list.length:appendIdx(list);
  list.splice(idx,0,f.it);
@@ -494,6 +502,7 @@ function cardForm(it,isNew){
  <details class="more"><summary>沒有地址？改選大概區域 ›</summary><div class="chips cw" id="areac">${chips('at',AOPTS,it.at||'osaki')}</div></details>`}
  <span class="lbl">Tabelog 或其他網址（選填）</span><input class="field" name="link" type="url" inputmode="url" placeholder="https://tabelog.com/tokyo/…" value="${esc(it.link||'')}">
  ${it.k==='flight'?'':`<span class="lbl">停留時間</span><div class="stepper"><button type="button" data-s="-15">−</button><output class="num" id="durv">${+it.dur||0} 分</output><button type="button" data-s="15">+</button><input type="hidden" name="dur" value="${+it.dur||0}"></div>`}
+ ${it.k==='flight'||it.lock?'':`<span class="lbl">只能排在這幾天（選填，不勾＝哪天都行）</span><div class="chips">${st.days.map(d=>`<label class="chip ck"><input type="checkbox" name="only" value="${d.d}"${(it.only||[]).includes(d.d)?' checked':''}><span>${dl(d.d).md}</span></label>`).join('')}</div>`}
  <span class="lbl">固定時間（選填，例如訂位時間）</span><input class="field num" name="fixed" type="time" value="${esc(it.fixed||'')}">
  <span class="lbl">備註</span><textarea class="field" name="note" rows="2">${esc(it.note||'')}</textarea>
  <span class="lbl">放在</span><div class="chips">${chips('day',dayOpts,isNew?-1:where)}</div>
@@ -504,6 +513,7 @@ function readForm(it,v){
  if(v.get('k'))it.k=v.get('k');if(v.get('at'))it.at=v.get('at');
  if(v.has('lat')){const la=parseFloat(v.get('lat')),lo=parseFloat(v.get('lng'));if(la&&lo){it.lat=la;it.lng=lo;it.addr=(v.get('addr')||'').trim()||undefined;it.at=nearA(la,lo)}else{delete it.lat;delete it.lng;delete it.addr}}
  if(v.has('dur'))it.dur=Math.max(0,+v.get('dur')||0);
+ if(!it.lock&&it.k!=='flight'){const o=v.getAll('only');if(o.length)it.only=o;else delete it.only}
  it.fixed=v.get('fixed')||undefined;it.link=(v.get('link')||'').trim()||undefined;it.note=(v.get('note')||'').trim()||undefined;
  if(it.k==='food')delete it.kw;
  return +v.get('day')}
@@ -551,14 +561,14 @@ function geoUI(it){
 function newCard(){
  const it={id:uid(),k:pf!=='all'?pf:'food',at:st.days[st.cur].items.filter(x=>x.k!=='flight').map(x=>pt(x).area).filter(a=>a!=='nrt'&&a!=='yuzawa').pop()||st.days[st.cur].hotel||'osaki',dur:60};
  openSheet(cardForm(it,true),v=>{if(!(v.get('name')||'').trim()){toast('請輸入名稱',1);return}
-  const d=readForm(it,v);snap();const list=d<0?st.pool:st.days[d].items;list.splice(d<0?list.length:appendIdx(list),0,it);closeSheet();commit(`已新增「${nm(it)}」${d<0?'到候選':''}`)});
+  let d=readForm(it,v);if(!allowed(it,d)){toast(`${onlyTxt(it)}，先放到候選`,1);d=-1}snap();const list=d<0?st.pool:st.days[d].items;list.splice(d<0?list.length:appendIdx(list),0,it);closeSheet();commit(`已新增「${nm(it)}」${d<0?'到候選':''}`)});
  stepper();$('cancel').onclick=closeSheet;geoUI(it);
  sheet.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const s=SM[b.dataset.sug];snap();st.pool.push({id:uid(),k:'spot',sid:s[0],dur:s[6]});b.disabled=true;b.innerHTML=ic('check');st.updated=Date.now();save();push();renderPool();toast(`「${s[1]}」已加到候選`)});
  sheet.onchange=(e=>{if(e.target.name==='k'){const h=sheet.querySelector('[name=dur]');if(h&&+h.value===60&&e.target.value==='spot'){h.value=90;$('durv').textContent='90 分'}}});
 }
 function editCard(id){
  const f=findIt(id);if(!f)return;const it=f.it;
- openSheet(cardForm(it,false),v=>{snap();const to=readForm(it,v);
+ openSheet(cardForm(it,false),v=>{snap();let to=readForm(it,v);if(!allowed(it,to)){to=-1;setTimeout(()=>toast(`${onlyTxt(it)}，已放回候選`,1),50)}
   if(to!==f.day&&!(it.lock&&to<0)){const g=findIt(id);g.list.splice(g.i,1);const list=to<0?st.pool:st.days[to].items;list.splice(to<0?list.length:appendIdx(list),0,it)}
   closeSheet();commit(to!==f.day?(to<0?'已放回候選':`已排到 ${dl(st.days[to].d).md}`):'已更新')});
  stepper();$('cancel').onclick=closeSheet;geoUI(it);
@@ -595,8 +605,9 @@ function initSort(){
  if(!window.Sortable){setTimeout(initSort,300);return}
  const common={group:'trip',delay:220,delayOnTouchOnly:true,touchStartThreshold:5,animation:180,ghostClass:'ghost',chosenClass:'chosen',
   filter:'.locked,[data-empty],a',preventOnFilter:false,fallbackOnBody:true,swapThreshold:.6,
-  onStart:()=>{document.body.classList.add('dragging');navigator.vibrate&&navigator.vibrate(10)},
-  onEnd:e=>{document.body.classList.remove('dragging');document.querySelectorAll('.d.over').forEach(x=>x.classList.remove('over'))}};
+  onStart:e=>{document.body.classList.add('dragging');navigator.vibrate&&navigator.vibrate(10);const f=findIt(e.item.dataset.id);if(f)for(const t of $('tabs').children)t.classList.toggle('no',!allowed(f.it,+t.dataset.i))},
+  onMove:e=>{const f=findIt(e.dragged.dataset.id);if(!f)return true;let d=null;if(e.to.id==='tl')d=st.cur;else if(e.to.dataset&&e.to.dataset.i!=null)d=+e.to.dataset.i;return d==null||allowed(f.it,d)},
+  onEnd:e=>{document.body.classList.remove('dragging');document.querySelectorAll('.d.no').forEach(x=>x.classList.remove('no'));document.querySelectorAll('.d.over').forEach(x=>x.classList.remove('over'))}};
  Sortable.create($('tl'),{...common,
   onUpdate:e=>{const items=st.days[st.cur].items;const it=items[e.oldIndex];snap();items.splice(e.oldIndex,1);items.splice(e.newIndex,0,it);commit()},
   onAdd:e=>{const id=e.item.dataset.id;e.item.remove();const real=[...$('tl').children].slice(0,e.newIndex).filter(x=>!x.dataset.empty).length;moveTo(id,st.cur,real)}});
