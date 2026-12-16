@@ -8,6 +8,7 @@
 <title>東京行程規劃</title>
 <meta name="claude:search" content="A Tokyo trip planner built from cards. Create restaurant and sightseeing cards in a candidate tray, then drag them onto a day's timeline, between days, or back out to swap plans. Shows train or walking time between stops and links each restaurant to Tabelog. Works like a Trello-style itinerary board on a phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fff;--soft:#f3f3f1;--ink:#141414;--mute:#767676;--line:#e7e7e4;--acc:#3651d4;--accs:#eef1ff;--food:#e2702f;--foods:#fdf0e7;--shop:#9a4fd6;--shops:#f4ecfc;--warn:#d0342c;--ok:#1f8a5b;--sh:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06)}
@@ -52,7 +53,13 @@ main{padding-top:20px;padding-bottom:40px}
 .dset .i{width:16px;height:16px;color:var(--mute)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 16px;font-size:14px;color:var(--mute)}
 .stats b{color:var(--ink);font-size:17px;margin-right:2px}
-#map{width:100%;height:150px;display:block;background:var(--soft);border-radius:18px;margin-bottom:14px}
+#map{width:100%;height:240px;background:var(--soft);border-radius:18px;margin-bottom:8px;z-index:1;overflow:hidden}
+.mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12px/1 "Space Grotesk",sans-serif;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);background:#3651d4}
+.mk.food{background:#e2702f}.mk.shop{background:#9a4fd6}.mk.flight,.mk.home{background:#141414}
+.gall{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500;color:var(--acc);margin-bottom:14px;min-height:36px}
+.gall .i{width:15px;height:15px}
+.leaflet-container{font-family:inherit}
+#map.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
 
 .tl{list-style:none;margin:0;padding:0;min-height:60px}
 .st{position:relative;padding-left:76px}
@@ -207,7 +214,8 @@ footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;mar
 <section>
  <div class="dh"><h2 id="dtitle"></h2><button class="dset" id="dset" type="button"></button></div>
  <div class="stats" id="stats"></div>
- <svg id="map" role="img" aria-label="當日路線示意"></svg>
+ <div id="map" aria-label="當日路線地圖"></div>
+ <a class="gall" id="gall" target="_blank" rel="noopener"></a>
  <div class="st home" id="hstart"></div>
  <ul class="tl" id="tl" data-list="day"></ul>
  <div class="st home" id="hend"></div>
@@ -243,6 +251,7 @@ footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;mar
 <div id="toast" role="status"><span id="tmsg"></span><button type="button" id="tundo">復原</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const A={
@@ -406,24 +415,29 @@ function renderPool(){
   +(st.pool.length?'':'<li class="pempty" data-empty="1">按「新卡片」加想去的餐廳或景點，再長按拖到上面的行程裡。</li>');
 }
 
+let LM=null,LG=null,LT=null,lastP=null;
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 function drawMap(P){
- const svg=$('map'),W=svg.clientWidth||600,Hh=150;
- const pts=[];if(!P.first)pts.push({...P.H,lab:'H'});
- P.rows.forEach((r,i)=>pts.push({...r.p,lab:String(i+1),k:r.it.k}));
- if(P.back&&P.first)pts.push({...P.H,lab:'H'});
- if(!pts.length){svg.innerHTML='';return}
- const k=Math.cos(35.7*Math.PI/180),pad=24;
- const ln=pts.map(p=>p.lng),la=pts.map(p=>p.lat);
- const x0=Math.min(...ln),x1=Math.max(...ln),y0=Math.min(...la),y1=Math.max(...la);
- const sc=Math.min((W-pad*2)/((x1-x0)*k||0.01),(Hh-pad*2)/((y1-y0)||0.01));
- const cx=(x0+x1)/2,cy=(y0+y1)/2,X=p=>W/2+(p.lng-cx)*k*sc,Y=p=>Hh/2-(p.lat-cy)*sc;
- const seq=[...pts];if(P.back&&!P.first)seq.push(pts[0]);
- const d=seq.map((p,i)=>(i?'L':'M')+X(p).toFixed(1)+' '+Y(p).toFixed(1)).join(' ');
- const seen={},col={food:'var(--food)',shop:'var(--shop)',flight:'var(--ink)'};
- svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
- svg.innerHTML=`<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="1 6" stroke-linecap="round"/>`+
-  pts.map(p=>{const key=X(p).toFixed(0)+','+Y(p).toFixed(0);const off=(seen[key]=(seen[key]||0)+1)-1;const x=X(p)+off*16,y=Y(p);const h=p.lab==='H';
-   return`<circle cx="${x}" cy="${y}" r="11" fill="${h?'var(--ink)':col[p.k]||'var(--acc)'}" stroke="var(--soft)" stroke-width="3"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" font-family="Space Grotesk,sans-serif" fill="${h||p.k==='flight'?'var(--bg)':'#fff'}">${p.lab}</text>`}).join('');
+ lastP=P;
+ const pts=[];if(!P.first)pts.push({...P.H,lab:'H',k:'home',name:'飯店'});
+ P.rows.forEach((r,i)=>pts.push({...r.p,lab:String(i+1),k:r.it.k,name:nm(r.it)}));
+ if(P.back)pts.push({...P.H,lab:'H',k:'home',name:'飯店'});
+ const g=$('gall');
+ if(pts.length>1){g.href='https://www.google.com/maps/dir/'+pts.slice(0,10).map(p=>p.lat+','+p.lng).join('/');g.innerHTML=`在 Google Maps 看整天路線${ic('chev')}`;g.style.display=''}else g.style.display='none';
+ if(!window.L){$('map').style.display='none';return}
+ $('map').style.display='';
+ if(!LM){LM=L.map('map',{zoomControl:false,attributionControl:true,scrollWheelZoom:false,dragging:!L.Browser.mobile,tap:false});LG=L.layerGroup().addTo(LM)}
+ if(!LT)LT=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LM);
+ $('map').classList.toggle('dk',dark());
+ LG.clearLayers();
+ if(!pts.length){LM.setView([35.68,139.75],11);return}
+ const ll=pts.map(p=>[p.lat,p.lng]);
+ L.polyline(ll,{color:'#3651d4',weight:3,opacity:.8,dashArray:'2 8',lineCap:'round'}).addTo(LG);
+ const seen={};
+ pts.forEach((p,i)=>{if(p.k==='home'&&i>0&&!P.first)return;const key=p.lat.toFixed(4)+','+p.lng.toFixed(4);const n=seen[key]=(seen[key]||0)+1;
+  L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="mk ${p.k}">${p.lab}</div>`,iconSize:[26,26],iconAnchor:[13-(n-1)*14,13]}),zIndexOffset:p.k==='home'?0:1000-i}).bindTooltip(esc(p.name),{direction:'top',offset:[0,-12]}).addTo(LG)});
+ LM.invalidateSize();
+ if(ll.length===1)LM.setView(ll[0],14);else LM.fitBounds(ll,{padding:[28,28],maxZoom:15});
 }
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
@@ -547,7 +561,7 @@ const mname=id=>(st.members.find(m=>m.id===id)||{name:'（已移除）'}).name;
 let xwriter=null;
 function saveEX(){try{localStorage.setItem(XKEY,JSON.stringify(EX))}catch(e){}}
 async function putX(id,v){if(v)EX[id]=v;else delete EX[id];saveEX();renderMoney();if(xwriter){try{await xwriter(id,v)}catch(e){toast('記帳同步失敗，已存本機',1)}}}
-function setView(v){view=v;try{localStorage.setItem('tokyo-view',v)}catch(e){}document.body.classList.toggle('money',v==='money');for(const b of $('vs').children)b.setAttribute('aria-pressed',b.dataset.v===v);if(v==='money')renderMoney();window.scrollTo(0,0)}
+function setView(v){view=v;try{localStorage.setItem('tokyo-view',v)}catch(e){}document.body.classList.toggle('money',v==='money');for(const b of $('vs').children)b.setAttribute('aria-pressed',b.dataset.v===v);if(v==='money')renderMoney();else if(LM)setTimeout(()=>{LM.invalidateSize();lastP&&drawMap(lastP)},50);window.scrollTo(0,0)}
 function settle(){
  const bal={};st.members.forEach(m=>bal[m.id]=0);const paid={},owe={};
  for(const e of Object.values(EX)){if(!e||!e.split||!e.split.length)continue;const t=toT(e);
@@ -663,7 +677,8 @@ else if(window.EventSource&&location.protocol==='https:'){
  es.onopen=()=>{if($('sync').className==='bad')setSync('已同步','ok')};
 }else setSync('本機');
 
-const ro=new ResizeObserver(()=>drawMap(plan(st.days[st.cur])));ro.observe($('map'));
+const ro=new ResizeObserver(()=>{if(LM){LM.invalidateSize()}});ro.observe($('map'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>lastP&&drawMap(lastP));
 render();setView(view);
 }
 </script>
