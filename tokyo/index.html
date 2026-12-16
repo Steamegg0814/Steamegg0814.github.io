@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>東京行程規劃</title>
-<meta name="claude:search" content="A day-by-day Tokyo trip planner. Pick sights from a library, long-press to drag stops into order on a single timeline, and see train or walking time between each stop with a transit link. Food stops link to Tabelog searches by area. Works like a travel itinerary app on a phone.">
+<meta name="claude:search" content="A Tokyo trip planner built from cards. Create restaurant and sightseeing cards in a candidate tray, then drag them onto a day's timeline, between days, or back out to swap plans. Shows train or walking time between stops and links each restaurant to Tabelog. Works like a Trello-style itinerary board on a phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff;--soft:#f3f3f1;--ink:#141414;--mute:#767676;--line:#e7e7e4;--acc:#3651d4;--accs:#eef1ff;--food:#e2702f;--foods:#fdf0e7;--warn:#d0342c;--ok:#1f8a5b;--sh:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f0f10;--soft:#1b1b1d;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2b2b2e;--acc:#8fa3ff;--accs:#1d2240;--food:#ff9a5c;--foods:#33221a;--warn:#ff6b62;--ok:#5fd39a;--sh:none}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0f0f10;--soft:#1b1b1d;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2b2b2e;--acc:#8fa3ff;--accs:#1d2240;--food:#ff9a5c;--foods:#33221a;--warn:#ff6b62;--ok:#5fd39a;--sh:none}
+:root{color-scheme:light;--bg:#fff;--soft:#f3f3f1;--ink:#141414;--mute:#767676;--line:#e7e7e4;--acc:#3651d4;--accs:#eef1ff;--food:#e2702f;--foods:#fdf0e7;--shop:#9a4fd6;--shops:#f4ecfc;--warn:#d0342c;--ok:#1f8a5b;--sh:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f0f10;--soft:#1b1b1d;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2b2b2e;--acc:#8fa3ff;--accs:#1d2240;--food:#ff9a5c;--foods:#33221a;--shop:#c79bff;--shops:#2a1f38;--warn:#ff6b62;--ok:#5fd39a;--sh:none}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f0f10;--soft:#1b1b1d;--ink:#f2f2f2;--mute:#9b9b9b;--line:#2b2b2e;--acc:#8fa3ff;--accs:#1d2240;--food:#ff9a5c;--foods:#33221a;--shop:#c79bff;--shops:#2a1f38;--warn:#ff6b62;--ok:#5fd39a;--sh:none}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",-apple-system,system-ui,sans-serif;overflow-x:clip}
 .num{font-family:"Space Grotesk","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
@@ -23,26 +23,27 @@ button{cursor:pointer;background:none;border:0;padding:0}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
 
-header{position:sticky;top:0;z-index:15;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+header{position:sticky;top:0;z-index:15;background:color-mix(in srgb,var(--bg) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:12px}
 .top h1{margin:0;font-size:20px;font-weight:900}
 #sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
 #sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mute)}
 #sync.ok::before{background:var(--ok)}#sync.bad::before{background:var(--warn)}
-.days{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none;scroll-snap-type:x proximity}
+.days{display:flex;gap:6px;overflow-x:auto;padding:10px 0 12px;scrollbar-width:none}
 .days::-webkit-scrollbar{display:none}
-.days button{flex:1 0 58px;max-width:96px;scroll-snap-align:start;border-radius:14px;padding:7px 4px 8px;text-align:center;line-height:1.1;color:var(--mute)}
+.days .d{flex:1 0 58px;max-width:96px;border-radius:14px;padding:7px 4px 8px;text-align:center;line-height:1.1;color:var(--mute);cursor:pointer;position:relative;border:2px solid transparent;transition:border-color .15s,background .15s}
 .days b{display:block;font-size:22px;color:var(--ink);font-weight:700}
-.days small{font-size:12px}
-.days i{display:block;width:5px;height:5px;border-radius:50%;margin:5px auto 0;background:transparent}
-.days i.on{background:var(--acc)}
-.days button[aria-selected=true]{background:var(--ink);color:var(--bg)}
-.days button[aria-selected=true] b{color:var(--bg)}
-.days button[aria-selected=true] i.on{background:var(--bg)}
+.days small{font-size:12px;display:block}
+.days .n{display:block;font-size:11px;margin-top:3px}
+.days .d[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.days .d[aria-selected=true] b{color:var(--bg)}
+.days .d.over{border-color:var(--acc);background:var(--accs)}
+.days .d>.st,.days .d>.pc{display:none!important}
+body.dragging .days .d:not([aria-selected=true]){border-color:var(--line);border-style:dashed}
 
-main{padding-top:20px;padding-bottom:120px}
+main{padding-top:20px;padding-bottom:240px}
 .grid{display:grid;gap:28px}
-@media(min-width:960px){.grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+@media(min-width:960px){main{padding-bottom:60px}.grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
 
 .dh h2{margin:0;font-size:clamp(30px,7vw,40px);line-height:1.05;font-weight:900}
 .dh h2 span{color:var(--mute);font-weight:500;font-size:.55em;margin-left:8px}
@@ -50,115 +51,114 @@ main{padding-top:20px;padding-bottom:120px}
 .dset .i{width:16px;height:16px;color:var(--mute)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 16px;font-size:14px;color:var(--mute)}
 .stats b{color:var(--ink);font-size:17px;margin-right:2px}
-#map{width:100%;height:170px;display:block;background:var(--soft);border-radius:18px;margin-bottom:18px}
+#map{width:100%;height:150px;display:block;background:var(--soft);border-radius:18px;margin-bottom:14px}
 
-.tl{list-style:none;margin:0;padding:0}
+.tl{list-style:none;margin:0;padding:0;min-height:60px}
 .st{position:relative;padding-left:76px}
 .st::before{content:"";position:absolute;left:61px;top:0;bottom:0;width:2px;background:var(--line)}
-.tl>.st:first-child::before{top:0}
 #hstart::before{top:28px}#hend::before{bottom:auto;height:28px}
-.mv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 0;font-size:13px;color:var(--mute);min-height:20px}
+.mv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 0;font-size:13px;color:var(--mute)}
 .mv:empty{padding:6px 0}
 .pill{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border-radius:999px;padding:4px 10px 4px 8px;color:var(--ink)}
 .pill .i{width:15px;height:15px;color:var(--mute)}
 .mv a{display:inline-flex;align-items:center;gap:2px;color:var(--acc);font-weight:500;padding:4px 2px}
+.mv .i{width:14px;height:14px}
 .gap{color:var(--ok)}.late{color:var(--warn);font-weight:700}
 .it{position:relative}
 .tm{position:absolute;left:-76px;top:13px;width:50px;text-align:right;font-weight:700;font-size:16px;line-height:1.15}
 .tm small{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:2px}
-.it::before{content:"";position:absolute;left:-20px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2.5px solid var(--acc);z-index:1}
-.locked .it::before{background:var(--acc)}
-.food .it::before{border-color:var(--food)}
-.flight .it::before{border-color:var(--ink);background:var(--ink)}
+.it::before{content:"";position:absolute;left:-20px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2.5px solid var(--c,var(--acc));z-index:1}
+.locked .it::before{background:var(--c,var(--acc))}
 .home .it::before{border-color:var(--mute);background:var(--mute);border-radius:4px}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--sh);cursor:pointer;transition:transform .15s}
-.card:active{transform:scale(.99)}
+.card{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c,var(--acc));border-radius:14px;padding:12px 14px;box-shadow:var(--sh);cursor:pointer}
 .home .card{box-shadow:none;background:var(--soft);border-color:transparent;cursor:default}
 .ct{display:flex;align-items:center;gap:8px}
 .ct b{font-size:16px;line-height:1.35;flex:1}
-.tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--accs);color:var(--acc);flex:none}
-.food .tag{background:var(--foods);color:var(--food)}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:var(--cs,var(--accs));color:var(--c,var(--acc));flex:none}
 .meta{font-size:13px;color:var(--mute);margin-top:2px}
-.note{font-size:13px;color:var(--mute);margin-top:6px;padding-left:8px;border-left:2px solid var(--line);white-space:pre-wrap}
+.note{font-size:13px;color:var(--mute);margin-top:6px;white-space:pre-wrap}
 .links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .links a{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;padding:6px 10px;border-radius:999px;background:var(--soft)}
 .links a.tb{background:var(--foods);color:var(--food)}
 .links .i{width:14px;height:14px}
-.ghost .card{opacity:.4}
-.chosen .card{box-shadow:0 10px 30px rgba(0,0,0,.18)}
-.empty{padding:18px;border:1.5px dashed var(--line);border-radius:16px;color:var(--mute);font-size:14px;text-align:center;margin:8px 0}
-.addrow{margin:14px 0 0 76px;display:flex;gap:8px;flex-wrap:wrap}
+.k-food{--c:var(--food);--cs:var(--foods)}.k-shop{--c:var(--shop);--cs:var(--shops)}.k-flight{--c:var(--ink);--cs:var(--soft)}
+.ghost{opacity:.35}
+.chosen .card,.chosen.pc{box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.empty{padding:22px 16px;border:1.5px dashed var(--line);border-radius:16px;color:var(--mute);font-size:14px;text-align:center;margin:8px 0}
+.hint{font-size:12px;color:var(--mute);margin:12px 0 0 76px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:14px;padding:10px 16px;min-height:46px;background:var(--soft);font-weight:500;font-size:15px}
 .btn.pri{background:var(--ink);color:var(--bg)}
-.btn.acc{background:var(--acc);color:#fff}
 .btn.wide{flex:1}
-.hint{font-size:12px;color:var(--mute);margin:10px 0 0 76px}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:12px}
 
-/* pool：桌機在右欄，手機是底部抽屜 */
-#pool{background:var(--bg)}
-.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.ph h3{margin:0;font-size:22px;font-weight:900}
-.seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin-bottom:12px}
-.seg button{flex:1;min-height:38px;border-radius:10px;font-size:14px;font-weight:500;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+/* 時間軸裡的候選卡片外觀（拖進來的瞬間） */
+.tl>.pc{margin:8px 0 8px 76px}
+
+/* 候選卡片匣 */
+#tray{background:var(--bg)}
+.th{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.th h3{margin:0;font-size:17px;font-weight:900;flex:1}
+.th h3 span{color:var(--mute);font-weight:500;font-size:14px;margin-left:4px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chips.wrap{flex-wrap:wrap;overflow:visible;padding-inline:0}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
 .chip{position:relative;flex:none}
 .chip input{position:absolute;opacity:0;pointer-events:none}
-.chip span{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);font-size:14px;white-space:nowrap;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;white-space:nowrap;cursor:pointer}
 .chip input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .chip input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
-.search{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:0 12px;margin:10px 0}
-.search input{flex:1;border:0;background:none;min-height:42px;font-size:16px;outline:0}
-.search .i{color:var(--mute)}
-.plist{list-style:none;margin:0;padding:0}
-.pi{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.pi .bd{flex:1}
-.pi b{font-size:15px;font-weight:500;display:block}
-.pi .meta{margin:0}
-.pi.used b::after{content:"已排";font-size:11px;font-weight:700;color:var(--acc);background:var(--accs);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:2px}
-.add{flex:none;width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--ink)}
-.add:active{background:var(--ink);color:var(--bg)}
-.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.fgrid button{background:var(--foods);color:var(--food);border-radius:14px;min-height:56px;font-weight:700;font-size:15px}
-.lbl{font-size:13px;color:var(--mute);margin:14px 0 6px;display:block}
-.field{width:100%;background:var(--soft);border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:46px;font-size:16px}
-.field:focus{border-color:var(--acc);outline:0;background:var(--bg)}
-textarea.field{resize:vertical;min-height:70px}
-
+.tf{margin-bottom:10px}
+.pool{list-style:none;margin:0;padding:2px 0 4px;display:flex;gap:10px;overflow-x:auto;min-height:96px;scrollbar-width:none}
+.pool::-webkit-scrollbar{display:none}
+.pc{flex:none;width:150px;background:var(--bg);border:1px solid var(--line);border-top:4px solid var(--c,var(--acc));border-radius:14px;padding:10px 12px;cursor:grab;box-shadow:var(--sh);list-style:none;position:relative}
+.pc b{display:block;font-size:15px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pc .meta{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .tag{position:absolute;right:8px;bottom:8px}
+.newc{flex:none;width:96px;border:1.5px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:13px;min-height:92px}
+.pempty{color:var(--mute);font-size:13px;align-self:center;padding:0 4px;flex:none;max-width:220px}
 @media(max-width:959px){
- #pool{position:fixed;left:0;right:0;bottom:0;z-index:25;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
- #pool.open{transform:none}
- #pool::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+ #tray{position:fixed;left:0;right:0;bottom:0;z-index:20;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.08)}
 }
-@media(min-width:960px){#pool{position:sticky;top:120px;max-height:calc(100vh - 140px);overflow:auto;border:1px solid var(--line);border-radius:20px;padding:18px}#pclose,#fab{display:none!important}}
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:24;opacity:0;pointer-events:none;transition:opacity .2s}
-.scrim.on{opacity:1;pointer-events:auto}
-#fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:12;border-radius:999px;padding:0 22px;min-height:52px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(min-width:960px){
+ #tray{position:sticky;top:120px;max-height:calc(100vh - 140px);overflow:auto;border:1px solid var(--line);border-radius:20px;padding:16px}
+ .pool{flex-wrap:wrap;overflow:visible}
+ .pc{width:calc(50% - 5px)}
+}
 
-/* 編輯面板 */
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-radius:22px 22px 0 0;max-height:90vh;overflow:auto;padding:8px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto}
+/* 面板 */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:29;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg);border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;padding:8px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto}
 #sheet.open{transform:none}
 #sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
 #sheet h3{margin:0 0 4px;font-size:22px;font-weight:900}
+.lbl{font-size:13px;color:var(--mute);margin:14px 0 6px;display:block}
+.field{width:100%;background:var(--soft);border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:46px;font-size:16px}
+.field:focus{border-color:var(--acc);outline:0;background:var(--bg)}
+textarea.field{resize:vertical;min-height:64px}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper button{width:46px;height:46px;border-radius:12px;background:var(--soft);font-size:20px}
 .stepper output{flex:1;text-align:center;font-size:20px;font-weight:700}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .acts{display:flex;gap:8px;margin-top:20px}
 .del{color:var(--warn)}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 8px 10px 16px;border-radius:14px;display:flex;gap:10px;align-items:center;z-index:40;max-width:calc(100% - 32px);font-size:14px;transition:.2s}
+.sug{list-style:none;margin:0;padding:0}
+.sug li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sug li div{flex:1}
+.sug b{font-size:15px;font-weight:500;display:block}
+.sug button{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.sug button[disabled]{opacity:.35}
+details.more summary{cursor:pointer;color:var(--acc);font-size:14px;font-weight:500;padding:12px 0 4px;list-style:none}
+#toast{position:fixed;left:50%;top:calc(130px + env(safe-area-inset-top));transform:translate(-50%,-10px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 8px 10px 16px;border-radius:14px;display:flex;gap:10px;align-items:center;z-index:40;max-width:calc(100% - 32px);font-size:14px;transition:.2s}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{color:var(--acc);font-weight:700;min-height:34px;padding:0 8px;filter:brightness(1.6)}
-footer{color:var(--mute);font-size:12px;padding:0 16px 120px;max-width:1180px;margin:0 auto}
+footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
  <div class="top"><h1>東京 6 日</h1><span id="sync"></span></div>
- <div class="days" id="tabs" role="tablist" aria-label="選擇日期"></div>
+ <div class="days" id="tabs" role="tablist" aria-label="選擇日期，也可以把卡片拖到日期上"></div>
 </div></header>
 
 <main class="wrap"><div class="grid">
@@ -167,94 +167,72 @@ footer{color:var(--mute);font-size:12px;padding:0 16px 120px;max-width:1180px;ma
  <div class="stats" id="stats"></div>
  <svg id="map" role="img" aria-label="當日路線示意"></svg>
  <div class="st home" id="hstart"></div>
- <ul class="tl" id="tl"></ul>
+ <ul class="tl" id="tl" data-list="day"></ul>
  <div class="st home" id="hend"></div>
- <p class="hint">點卡片可編輯，長按卡片可拖拉排序</p>
- <div class="addrow"><button class="btn" id="undo" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>復原</button></div>
+ <p class="hint">長按卡片拖拉：排順序、拖到上方日期換天、拖回下方候選匣先拿掉</p>
+ <p class="hint" style="margin-top:8px"><button class="btn sm" id="undo" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>復原</button></p>
 </section>
 
-<div class="scrim" id="scrim"></div>
-<aside id="pool" aria-label="新增行程">
- <div class="ph"><h3>新增到 <span id="pday"></span></h3><button class="add" id="pclose" type="button" aria-label="關閉"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <div class="seg" id="seg"><button type="button" data-t="spot" aria-pressed="true">景點</button><button type="button" data-t="food" aria-pressed="false">美食</button><button type="button" data-t="cust" aria-pressed="false">自訂</button></div>
- <div id="t-spot">
-  <div class="chips" id="cats"></div>
-  <label class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="搜尋景點" aria-label="搜尋景點"></label>
-  <ul class="plist" id="plist"></ul>
- </div>
- <div id="t-food" hidden>
-  <span class="lbl">在哪一區吃</span><div class="chips" id="fareas"></div>
-  <div class="fgrid" id="fgrid"></div>
-  <p class="meta" style="margin-top:12px">加入後會連到該區 Tabelog 搜尋；決定店家後，點卡片貼上店家網址。</p>
- </div>
- <form id="t-cust" hidden>
-  <span class="lbl">名稱</span><input class="field" id="cname" placeholder="例：某某燒肉、藥妝店" required>
-  <span class="lbl">在哪一區</span><div class="chips wrap" id="careas"></div>
-  <button class="btn pri wide" type="submit" style="width:100%;margin-top:16px">加入</button>
- </form>
+<aside id="tray" aria-label="候選卡片">
+ <div class="th"><h3>候選卡片<span id="pcount"></span></h3><button class="btn sm pri" id="newb" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新卡片</button></div>
+ <div class="chips tf" id="pf"></div>
+ <ul class="pool" id="pool" data-list="pool"></ul>
 </aside>
-
 </div></main>
 <footer>交通時間依距離估算，實際請按「路線」開 Google Maps。年末年始（12/29–1/3）許多景點、店家休息或縮短營業，出發前請確認。</footer>
 
-<button class="btn pri" id="fab" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新增行程</button>
-<div class="scrim" id="sscrim"></div>
-<form id="sheet" aria-label="編輯"></form>
+<div class="scrim" id="scrim"></div>
+<form id="sheet" aria-label="編輯卡片"></form>
 <div id="toast" role="status"><span id="tmsg"></span><button type="button" id="tundo">復原</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
 <script>
 {
 const A={
- osaki:['大和Roynet 東京大崎','大崎',35.6189,139.7268],shinjuku:['新宿','新宿',35.6905,139.7003],shibuya:['澀谷','渋谷',35.6580,139.7016],ginza:['銀座','銀座',35.6717,139.7650],
- ueno:['上野','上野',35.7138,139.7773],asakusa:['淺草','浅草',35.7118,139.7967],ikebukuro:['池袋','池袋',35.7295,139.7109],
- tokyo:['東京車站','東京駅',35.6812,139.7671],shinagawa:['品川','品川',35.6285,139.7388],akiba:['秋葉原','秋葉原',35.6984,139.7731],
- harajuku:['原宿・表參道','表参道',35.6690,139.7060],roppongi:['六本木','六本木',35.6605,139.7292],ebisu:['惠比壽・中目黑','恵比寿',35.6467,139.7101],
- shimo:['下北澤','下北沢',35.6613,139.6680],kichi:['吉祥寺','吉祥寺',35.7033,139.5797],tsukiji:['築地','築地',35.6654,139.7707],
- toyosu:['豐洲・台場','豊洲',35.6491,139.7898],yanaka:['谷根千','谷中',35.7276,139.7656],
+ osaki:['大崎（飯店）','大崎',35.6189,139.7268],shinagawa:['品川','品川',35.6285,139.7388],gotanda:['五反田','五反田',35.6262,139.7236],meguro:['目黑','目黒',35.6339,139.7157],
+ shinjuku:['新宿','新宿',35.6905,139.7003],shibuya:['澀谷','渋谷',35.6580,139.7016],harajuku:['原宿・表參道','表参道',35.6690,139.7060],ebisu:['惠比壽・中目黑','恵比寿',35.6467,139.7101],
+ ginza:['銀座','銀座',35.6717,139.7650],tsukiji:['築地','築地',35.6654,139.7707],tokyo:['東京車站','東京駅',35.6812,139.7671],nihonbashi:['日本橋','日本橋',35.6840,139.7745],
+ ueno:['上野','上野',35.7138,139.7773],asakusa:['淺草','浅草',35.7118,139.7967],akiba:['秋葉原','秋葉原',35.6984,139.7731],yanaka:['谷根千','谷中',35.7276,139.7656],
+ ikebukuro:['池袋','池袋',35.7295,139.7109],roppongi:['六本木・麻布','六本木',35.6605,139.7292],shimo:['下北澤','下北沢',35.6613,139.6680],kichi:['吉祥寺','吉祥寺',35.7033,139.5797],
+ toyosu:['豐洲・台場','豊洲',35.6491,139.7898],
  mm:['橫濱港未來','みなとみらい',35.4566,139.6317,'kanagawa'],china:['橫濱中華街','中華街',35.4437,139.6460,'kanagawa'],
  yuzawa:['越後湯澤','越後湯沢',36.9524,138.8098,'niigata'],nrt:['成田機場','成田空港',35.7720,140.3929,'chiba']
 };
-const HOTELS=['osaki','shinjuku','shibuya','ginza','ueno','asakusa','ikebukuro','tokyo','shinagawa','akiba'];
+const HOTELS=['osaki','shinjuku','shibuya','ginza','ueno','tokyo','shinagawa'];
+const KIND={spot:['景點'],food:['餐廳'],shop:['購物'],flight:['航班']};
 const S=[
- ['sensoji','淺草寺・仲見世','浅草寺','asakusa',35.7148,139.7967,90,'e',''],
- ['skytree','東京晴空塔','東京スカイツリー','asakusa',35.7101,139.8107,90,'e',''],
- ['ameyoko','上野公園・阿美橫丁','アメ横','ueno',35.7106,139.7745,90,'e',''],
- ['yanaka','谷中銀座・根津','谷中銀座商店街','yanaka',35.7276,139.7656,90,'e',''],
- ['akiba','秋葉原','秋葉原','akiba',35.6984,139.7731,120,'e',''],
- ['marunouchi','東京車站・丸之內','東京駅 丸の内駅舎','tokyo',35.6812,139.7671,60,'g',''],
- ['ginza','銀座逛街','銀座','ginza',35.6717,139.7650,120,'g',''],
- ['tsukiji','築地場外市場','築地場外市場','tsukiji',35.6654,139.7707,90,'g','早上去；年末很擠，元旦多休'],
- ['teamlab','teamLab Planets','チームラボプラネッツ','toyosu',35.6491,139.7898,120,'g','需事先買票'],
- ['odaiba','台場','お台場','toyosu',35.6268,139.7752,180,'g',''],
- ['tower','東京鐵塔','東京タワー','roppongi',35.6586,139.7454,60,'g',''],
- ['azabudai','麻布台 Hills','麻布台ヒルズ','roppongi',35.6603,139.7402,90,'g',''],
- ['roppongi','六本木 Hills 展望台','東京シティビュー','roppongi',35.6605,139.7292,90,'g',''],
- ['meiji','明治神宮','明治神宮','harajuku',35.6764,139.6993,60,'w','元旦初詣人潮極多'],
- ['takeshita','原宿竹下通','竹下通り','harajuku',35.6716,139.7031,60,'w',''],
- ['omotesando','表參道・青山','表参道','harajuku',35.6652,139.7123,90,'w',''],
- ['sky','SHIBUYA SKY','渋谷スカイ','shibuya',35.6584,139.7022,90,'w',''],
- ['scramble','澀谷十字路口・MIYASHITA PARK','渋谷スクランブル交差点','shibuya',35.6595,139.7005,90,'w',''],
- ['daikanyama','代官山・中目黑','代官山','ebisu',35.6489,139.7030,120,'w',''],
- ['ebisu','惠比壽花園廣場','恵比寿ガーデンプレイス','ebisu',35.6421,139.7136,60,'w',''],
- ['shimo','下北澤','下北沢','shimo',35.6613,139.6680,120,'w',''],
- ['gyoen','新宿御苑','新宿御苑','shinjuku',35.6852,139.7101,90,'w','通常 12/29–1/3 休園'],
- ['tocho','都廳展望台（免費）','東京都庁 展望室','shinjuku',35.6896,139.6917,45,'w','年末年始可能休館'],
- ['omoide','思い出橫丁・歌舞伎町','思い出横丁','shinjuku',35.6938,139.6993,90,'w',''],
- ['ikebukuro','池袋 Sunshine City','サンシャインシティ','ikebukuro',35.7289,139.7193,120,'w',''],
- ['kichi','吉祥寺・井之頭公園','井の頭恩賜公園','kichi',35.7000,139.5730,150,'w',''],
- ['mm21','港未來（橫濱）','みなとみらい','mm',35.4566,139.6317,180,'y',''],
- ['redbrick','紅磚倉庫','横浜赤レンガ倉庫','mm',35.4527,139.6430,60,'y',''],
- ['cupnoodle','合味道紀念館','カップヌードルミュージアム 横浜','mm',35.4557,139.6385,90,'y',''],
- ['yamashita','山下公園・大棧橋','山下公園','china',35.4460,139.6505,45,'y',''],
- ['chinatown','橫濱中華街','横浜中華街','china',35.4437,139.6460,120,'y',''],
- ['gala','GALA 湯澤 滑雪','GALA湯沢スキー場','yuzawa',36.9524,138.8098,420,'x','東京站搭上越新幹線直達 GALA 湯澤站（冬季限定）'],
+ ['sensoji','淺草寺・仲見世','浅草寺','asakusa',35.7148,139.7967,90,''],
+ ['skytree','東京晴空塔','東京スカイツリー','asakusa',35.7101,139.8107,90,''],
+ ['ameyoko','上野公園・阿美橫丁','アメ横','ueno',35.7106,139.7745,90,''],
+ ['yanaka','谷中銀座・根津','谷中銀座商店街','yanaka',35.7276,139.7656,90,''],
+ ['akiba','秋葉原','秋葉原','akiba',35.6984,139.7731,120,''],
+ ['marunouchi','東京車站・丸之內','東京駅 丸の内駅舎','tokyo',35.6812,139.7671,60,''],
+ ['ginza','銀座逛街','銀座','ginza',35.6717,139.7650,120,''],
+ ['tsukiji','築地場外市場','築地場外市場','tsukiji',35.6654,139.7707,90,'早上去；年末很擠，元旦多休'],
+ ['teamlab','teamLab Planets','チームラボプラネッツ','toyosu',35.6491,139.7898,120,'需事先買票'],
+ ['odaiba','台場','お台場','toyosu',35.6268,139.7752,180,''],
+ ['tower','東京鐵塔','東京タワー','roppongi',35.6586,139.7454,60,''],
+ ['azabudai','麻布台 Hills','麻布台ヒルズ','roppongi',35.6603,139.7402,90,''],
+ ['meiji','明治神宮','明治神宮','harajuku',35.6764,139.6993,60,'元旦初詣人潮極多'],
+ ['takeshita','原宿竹下通','竹下通り','harajuku',35.6716,139.7031,60,''],
+ ['omotesando','表參道・青山','表参道','harajuku',35.6652,139.7123,90,''],
+ ['sky','SHIBUYA SKY','渋谷スカイ','shibuya',35.6584,139.7022,90,''],
+ ['scramble','澀谷十字路口・MIYASHITA PARK','渋谷スクランブル交差点','shibuya',35.6595,139.7005,90,''],
+ ['daikanyama','代官山・中目黑','代官山','ebisu',35.6489,139.7030,120,''],
+ ['shimo','下北澤','下北沢','shimo',35.6613,139.6680,120,''],
+ ['gyoen','新宿御苑','新宿御苑','shinjuku',35.6852,139.7101,90,'通常 12/29–1/3 休園'],
+ ['omoide','思い出橫丁・歌舞伎町','思い出横丁','shinjuku',35.6938,139.6993,90,''],
+ ['ikebukuro','池袋 Sunshine City','サンシャインシティ','ikebukuro',35.7289,139.7193,120,''],
+ ['kichi','吉祥寺・井之頭公園','井の頭恩賜公園','kichi',35.7000,139.5730,150,''],
+ ['mm21','港未來（橫濱）','みなとみらい','mm',35.4566,139.6317,180,''],
+ ['redbrick','紅磚倉庫','横浜赤レンガ倉庫','mm',35.4527,139.6430,60,''],
+ ['cupnoodle','合味道紀念館','カップヌードルミュージアム 横浜','mm',35.4557,139.6385,90,''],
+ ['chinatown','橫濱中華街','横浜中華街','china',35.4437,139.6460,120,''],
+ ['gala','GALA 湯澤 滑雪','GALA湯沢スキー場','yuzawa',36.9524,138.8098,420,'東京站搭上越新幹線直達 GALA 湯澤站（冬季限定）'],
 ];
 const SM=Object.fromEntries(S.map(s=>[s[0],s]));
-const CATS=[['all','全部'],['e','上野・淺草'],['g','銀座・灣岸'],['w','新宿・澀谷'],['y','橫濱']];
-const FOOD=[['拉麵','ラーメン'],['壽司','寿司'],['燒肉','焼肉'],['居酒屋','居酒屋'],['豬排','とんかつ'],['天婦羅','天ぷら'],['蕎麥麵','そば'],['烏龍麵','うどん'],['文字燒','もんじゃ焼き'],['咖哩','カレー'],['咖啡','カフェ'],['甜點','スイーツ']];
 const IC={
- train:'<path d="M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M4 11h16M8 21l2-4M16 21l-2-4"/><circle cx="8.5" cy="14" r=".5"/><circle cx="15.5" cy="14" r=".5"/>',
+ train:'<path d="M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M4 11h16M8 21l2-4M16 21l-2-4"/>',
  walk:'<circle cx="13" cy="4" r="2"/><path d="m9 21 3-7-2-3 3-4 3 4 3 1M12 14l3 7M10 11 7 13v3"/>',
  fast:'<path d="M3 16h14a4 4 0 0 0 4-4c0-3-6-6-12-6H3z"/><path d="M3 11h12M6 20h12"/>',
  plane:'<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
@@ -263,13 +241,14 @@ const IC={
  link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
  home:'<path d="M3 11 12 3l9 8M5 10v10h14V10"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
- chev:'<path d="m9 6 6 6-6 6"/>'
+ chev:'<path d="m9 6 6 6-6 6"/>',
+ check:'<path d="m5 12 5 5 9-10"/>'
 };
-const ic=(n,c)=>`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
 const KEY='tokyo-trip-v1';
 const uid=()=>Math.random().toString(36).slice(2,9);
-function seed(){return{v:1,h2:1,updated:0,cur:0,days:[
+function seed(){return{v:2,h2:1,updated:0,cur:0,pool:[],days:[
  {d:'2026-12-27',start:'12:00',hotel:'osaki',items:[
   {id:uid(),k:'flight',name:'CX450 台北 → 成田',at:'nrt',fixed:'12:50',arr:'16:50',dur:240,lock:1,skip:1,note:'12:50 起飛，16:50 抵達成田（當地時間）'},
   {id:uid(),name:'入境・領行李',at:'nrt',fixed:'16:50',dur:60,lock:1,skip:1}]},
@@ -281,23 +260,26 @@ function seed(){return{v:1,h2:1,updated:0,cur:0,days:[
   {id:uid(),name:'成田機場 報到',at:'nrt',fixed:'13:00',dur:150,lock:1,note:'起飛前 2.5 小時到'},
   {id:uid(),k:'flight',name:'CX451 成田 → 台北',at:'nrt',fixed:'15:30',dur:0,lock:1,skip:1,note:'15:30 起飛，18:35 抵達台北'}]}
 ]}}
+function norm(s){if(!s.pool)s.pool=[];if(!s.h2){s.days.forEach(d=>{if(d.hotel==='shinjuku')d.hotel='osaki'});s.h2=1}
+ for(const it of [...s.pool,...s.days.flatMap(d=>d.items)]){if(!it.k)it.k='spot';if(it.k==='food'&&it.kwz&&!it.name)it.name=it.kwz}
+ return s}
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!st||!st.days)st=seed();
-if(!st.h2){st.days.forEach(d=>{if(d.hotel==='shinjuku')d.hotel='osaki'});st.h2=1}
+if(!st||!st.days)st=seed();norm(st);
 const hist=[];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tm=s=>{if(!s)return null;const[h,m]=s.split(':').map(Number);return h*60+m};
 const fm=m=>{m=Math.round(m);const h=Math.floor(m/60)%24;return String(h).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 const WD='日一二三四五六';
-const dl=d=>{const[y,mo,da]=d.split('-').map(Number);const dt=new Date(y,mo-1,da);return{md:mo+'/'+da,da,wd:'週'+WD[dt.getDay()]}};
+const dl=d=>{const[y,mo,da]=d.split('-').map(Number);const dt=new Date(y,mo-1,da);return{md:mo+'/'+da,mo,da,wd:'週'+WD[dt.getDay()]}};
 const enc=encodeURIComponent;
 const chips=(name,opts,val)=>opts.map(([v,l])=>`<label class="chip"><input type="radio" name="${name}" value="${esc(v)}"${String(v)===String(val)?' checked':''}><span>${esc(l)}</span></label>`).join('');
 const AOPTS=Object.entries(A).map(([k,a])=>[k,a[0]]);
 
-function pt(it){if(it.sid&&SM[it.sid]){const s=SM[it.sid];return{lat:s[4],lng:s[5],area:s[3]}}const a=A[it.at]||A.osaki;return{lat:a[2],lng:a[3],area:it.at}}
+function pt(it){if(it.sid&&SM[it.sid]){const s=SM[it.sid];return{lat:s[4],lng:s[5],area:s[3]}}const a=A[it.at]||A.osaki;return{lat:a[2],lng:a[3],area:A[it.at]?it.at:'osaki'}}
 const hpt=k=>{const a=A[k]||A.osaki;return{lat:a[2],lng:a[3],area:k}};
 const nm=it=>it.name||(SM[it.sid]?SM[it.sid][1]:'?');
+const area=it=>A[pt(it).area];
 function hav(a,b){const R=6371,r=Math.PI/180,x=(b.lat-a.lat)*r,y=(b.lng-a.lng)*r;const h=Math.sin(x/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function mv(a,b){const km=hav(a,b);if(km<0.08)return null;let m,mode,icon='train';
  if(km<1.2){mode='步行';m=km*14+3;icon='walk'}
@@ -306,8 +288,9 @@ function mv(a,b){const km=hav(a,b);if(km<0.08)return null;let m,mode,icon='train
  else{mode='新幹線';m=25+km*0.4;icon='fast'}
  return{m:Math.ceil(m/5)*5,mode,icon,walk:icon==='walk'}}
 const gdir=(a,b,w)=>`https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${w?'walking':'transit'}`;
-const tabe=(area,kw)=>{const a=A[area]||A.osaki;const ja=area==='osaki'?'大崎':a[1];return`https://tabelog.com/${a[4]||'tokyo'}/rstLst/?sw=${enc((ja+' '+(kw||'')).trim())}`};
+const tabe=(ak,kw)=>{const a=A[ak]||A.osaki;return`https://tabelog.com/${a[4]||'tokyo'}/rstLst/?sw=${enc((a[1]+' '+(kw||'')).trim())}`};
 const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const findIt=id=>{let i=st.pool.findIndex(x=>x.id===id);if(i>=0)return{list:st.pool,i,it:st.pool[i],day:-1};for(let d=0;d<st.days.length;d++){i=st.days[d].items.findIndex(x=>x.id===id);if(i>=0)return{list:st.days[d].items,i,it:st.days[d].items[i],day:d}}return null};
 
 function plan(day){
  const H=hpt(day.hotel);let t=tm(day.start)??540,prev=H,move=0;const out=[];
@@ -322,13 +305,19 @@ function plan(day){
  return{rows:out,H,back,move,first:day.items[0]&&day.items[0].skip}
 }
 const mvHtml=(tr,from,to)=>tr?`<span class="pill">${ic(tr.icon)}${tr.mode} <b class="num">${tr.m}</b> 分</span><a href="${gdir(from,to,tr.walk)}" target="_blank" rel="noopener">路線${ic('chev')}</a>`:'';
+function links(it,ak){const L=[],u=safeUrl(it.link),isT=/tabelog/.test(u);
+ if(u)L.push(`<a class="${isT?'tb':''}" href="${esc(u)}" target="_blank" rel="noopener">${ic(isT?'fork':'link')}${isT?'Tabelog':'連結'}</a>`);
+ if(it.k==='food'&&!isT)L.push(`<a class="tb" href="${tabe(ak,it.kw||nm(it))}" target="_blank" rel="noopener">${ic('fork')}Tabelog 搜尋</a>`);
+ if(it.k==='spot'||it.k==='shop')L.push(`<a class="tb" href="${tabe(ak,'')}" target="_blank" rel="noopener">${ic('fork')}附近美食</a>`);
+ if(it.k!=='flight')L.push(`<a href="https://www.google.com/maps/search/?api=1&query=${enc(it.sid?SM[it.sid][2]:nm(it)+' '+(A[ak]?A[ak][1]:''))}" target="_blank" rel="noopener">${ic('map')}地圖</a>`);
+ return L.join('')}
 
+let pf='all';
 function render(){
  const day=st.days[st.cur],L=dl(day.d);
- $('tabs').innerHTML=st.days.map((d,i)=>{const l=dl(d.d);return`<button role="tab" type="button" aria-selected="${i===st.cur}" data-i="${i}"><small>${l.md.split('/')[0]}月</small><b class="num">${l.da}</b><small>${l.wd.slice(1)}</small><i class="${d.items.some(x=>x.lock)?'on':''}"></i></button>`}).join('');
+ $('tabs').innerHTML=st.days.map((d,i)=>{const l=dl(d.d),n=d.items.filter(x=>!x.lock).length;return`<div class="d" role="tab" tabindex="0" aria-selected="${i===st.cur}" data-i="${i}"><small>${l.mo}月</small><b class="num">${l.da}</b><small>${l.wd.slice(1)}</small><span class="n">${n?n+' 張':'·'}</span></div>`}).join('');
  $('dtitle').innerHTML=`${L.md}<span>${L.wd}・第 ${st.cur+1} 天</span>`;
  $('dset').innerHTML=`${ic('home')}${esc(A[day.hotel][0])}・<b class="num">${esc(day.start)}</b> 出門${ic('chev')}`;
- $('pday').textContent=L.md;
  const P=plan(day);
  const end=P.back?P.back.t:(P.rows.length?P.rows[P.rows.length-1].s:null);
  const lates=P.rows.filter(r=>r.late).length;
@@ -339,146 +328,149 @@ function render(){
   let m=mvHtml(r.tr,r.from,r.p);
   if(r.wait>=10)m+=`<span class="gap">空檔 ${r.wait} 分</span>`;
   if(r.late)m+=`<span class="late">趕不上 ${esc(it.fixed)}，晚 ${r.late} 分</span>`;
-  const links=[];const u=safeUrl(it.link);
-  if(u)links.push(`<a class="${/tabelog/.test(u)?'tb':''}" href="${esc(u)}" target="_blank" rel="noopener">${ic(/tabelog/.test(u)?'fork':'link')}${/tabelog/.test(u)?'Tabelog 店家':'連結'}</a>`);
-  if(it.k==='food')links.push(`<a class="tb" href="${tabe(it.at,it.kw)}" target="_blank" rel="noopener">${ic('fork')}Tabelog 找${esc(it.kwz||'')}</a>`);
-  else if(it.k!=='flight')links.push(`<a class="tb" href="${tabe(r.p.area,'')}" target="_blank" rel="noopener">${ic('fork')}附近美食</a>`);
-  if(it.k!=='flight')links.push(`<a href="https://www.google.com/maps/search/?api=1&query=${enc(it.sid?SM[it.sid][2]:(it.k==='food'?(a[1]||'')+' '+(it.kw||''):nm(it)+' '+(a[1]||'')))}" target="_blank" rel="noopener">${ic('map')}地圖</a>`);
-  const note=it.note||(it.sid&&SM[it.sid][8])||'';
+  const note=it.note||(it.sid&&SM[it.sid][7])||'';
   const endT=it.k==='flight'?(it.arr?'抵 '+it.arr:''):fm(r.e);
   const meta=[it.k==='flight'?'':a[0],it.dur&&it.k!=='flight'?`${it.dur} 分`:'',it.fixed&&it.k!=='flight'?`固定 ${esc(it.fixed)}`:''].filter(Boolean).join(' · ');
-  return`<li class="st${it.lock?' locked':''}${it.k==='food'?' food':''}${it.k==='flight'?' flight':''}" data-id="${it.id}"><div class="mv">${m}</div>
+  return`<li class="st k-${it.k}${it.lock?' locked':''}" data-id="${it.id}"><div class="mv">${m}</div>
   <div class="it"><div class="tm num">${fm(r.s)}<small>${endT}</small></div>
-  <div class="card" data-edit="${it.id}" role="button" tabindex="0"><div class="ct">${it.k==='flight'?ic('plane'):''}<b>${esc(nm(it))}</b>${it.lock?'<span class="tag">確定</span>':it.k==='food'?'<span class="tag">美食</span>':''}</div>
-  <div class="meta">${esc(meta)}</div>${note?`<div class="note">${esc(note)}</div>`:''}${links.length?`<div class="links">${links.join('')}</div>`:''}</div></div></li>`}).join('')||'<li class="st"><div class="mv"></div><div class="empty">這天還沒有行程，按「新增行程」開始排</div></li>';
+  <div class="card" data-edit="${it.id}" role="button" tabindex="0"><div class="ct">${it.k==='flight'?ic('plane'):''}<b>${esc(nm(it))}</b><span class="tag">${it.lock?'確定':KIND[it.k][0]}</span></div>
+  <div class="meta">${esc(meta)}</div>${note?`<div class="note">${esc(note)}</div>`:''}<div class="links">${links(it,r.p.area)}</div></div></div></li>`}).join('')
+  ||'<li class="st empty-row" data-empty="1"><div class="mv"></div><div class="empty">把下方的候選卡片拖到這裡</div></li>';
  const b=P.back;$('hend').style.display=b?'':'none';
  if(b)$('hend').innerHTML=`<div class="mv">${mvHtml(b.tr,b.from,b.to)}</div><div class="it"><div class="tm num">${fm(b.t)}</div><div class="card"><div class="ct"><b>回到飯店</b></div><div class="meta">${esc(A[day.hotel][0])}</div></div></div>`;
- drawMap(P);renderPool();
+ drawMap(P);renderPool();if(window.Sortable)bindTabs();
+}
+function renderPool(){
+ const counts={all:st.pool.length};for(const k in KIND)counts[k]=st.pool.filter(x=>x.k===k).length;
+ $('pcount').textContent=st.pool.length?` ${st.pool.length}`:'';
+ $('pf').innerHTML=chips('pf',[['all','全部'],['food','餐廳'],['spot','景點'],['shop','購物']].map(([k,l])=>[k,l+(counts[k]?' '+counts[k]:'')]),pf);
+ const list=st.pool.filter(x=>pf==='all'||x.k===pf);
+ $('pool').innerHTML=list.map(it=>{const a=area(it);return`<li class="pc k-${it.k}" data-id="${it.id}" tabindex="0"><b>${esc(nm(it))}</b><div class="meta">${esc(a?a[0]:'')} · ${+it.dur||0} 分</div><div class="meta">&nbsp;</div><span class="tag">${KIND[it.k][0]}</span></li>`}).join('')
+  +(st.pool.length?'':'<li class="pempty" data-empty="1">按「新卡片」加想去的餐廳或景點，再長按拖到上面的行程裡。</li>');
 }
 
 function drawMap(P){
- const svg=$('map'),W=svg.clientWidth||600,Hh=170;
+ const svg=$('map'),W=svg.clientWidth||600,Hh=150;
  const pts=[];if(!P.first)pts.push({...P.H,lab:'H'});
- P.rows.forEach((r,i)=>pts.push({...r.p,lab:String(i+1),food:r.it.k==='food'}));
+ P.rows.forEach((r,i)=>pts.push({...r.p,lab:String(i+1),k:r.it.k}));
  if(P.back&&P.first)pts.push({...P.H,lab:'H'});
  if(!pts.length){svg.innerHTML='';return}
- const k=Math.cos(35.7*Math.PI/180),pad=26;
+ const k=Math.cos(35.7*Math.PI/180),pad=24;
  const ln=pts.map(p=>p.lng),la=pts.map(p=>p.lat);
  const x0=Math.min(...ln),x1=Math.max(...ln),y0=Math.min(...la),y1=Math.max(...la);
  const sc=Math.min((W-pad*2)/((x1-x0)*k||0.01),(Hh-pad*2)/((y1-y0)||0.01));
  const cx=(x0+x1)/2,cy=(y0+y1)/2,X=p=>W/2+(p.lng-cx)*k*sc,Y=p=>Hh/2-(p.lat-cy)*sc;
  const seq=[...pts];if(P.back&&!P.first)seq.push(pts[0]);
  const d=seq.map((p,i)=>(i?'L':'M')+X(p).toFixed(1)+' '+Y(p).toFixed(1)).join(' ');
- const seen={};
+ const seen={},col={food:'var(--food)',shop:'var(--shop)',flight:'var(--ink)'};
  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
- svg.innerHTML=`<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="1 6" stroke-linecap="round" opacity=".9"/>`+
+ svg.innerHTML=`<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="1 6" stroke-linecap="round"/>`+
   pts.map(p=>{const key=X(p).toFixed(0)+','+Y(p).toFixed(0);const off=(seen[key]=(seen[key]||0)+1)-1;const x=X(p)+off*16,y=Y(p);const h=p.lab==='H';
-   return`<circle cx="${x}" cy="${y}" r="11" fill="${h?'var(--ink)':p.food?'var(--food)':'var(--acc)'}" stroke="var(--soft)" stroke-width="3"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" font-family="Space Grotesk,sans-serif" fill="${h?'var(--bg)':'#fff'}">${p.lab}</text>`}).join('');
-}
-
-let cat='all',tab='spot',farea=null;
-function renderPool(){
- for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
- $('t-spot').hidden=tab!=='spot';$('t-food').hidden=tab!=='food';$('t-cust').hidden=tab!=='cust';
- $('cats').innerHTML=chips('cat',CATS,cat);
- const used=new Set(st.days.flatMap(d=>d.items.map(i=>i.sid)).filter(Boolean));
- const q=$('q').value.trim();
- $('plist').innerHTML=S.filter(s=>s[7]!=='x'&&(cat==='all'||s[7]===cat)&&(!q||s[1].includes(q)||s[2].includes(q)||A[s[3]][0].includes(q))).map(s=>
-  `<li class="pi${used.has(s[0])?' used':''}" data-sid="${s[0]}"><div class="bd"><b>${s[1]}</b><div class="meta">${A[s[3]][0]} · ${s[6]} 分${s[8]?' · '+s[8]:''}</div></div><button class="add" type="button" data-add="${s[0]}" aria-label="加入 ${s[1]}">${ic('plus')}</button></li>`).join('');
- const day=st.days[st.cur],last=day.items.filter(x=>x.k!=='flight').pop();
- const fa=farea||(last?pt(last).area:day.hotel);
- $('fareas').innerHTML=chips('farea',AOPTS,fa);
- $('fgrid').innerHTML=FOOD.map(([z,j])=>`<button type="button" data-f="${j}" data-z="${z}">${z}</button>`).join('');
- if(!$('careas').innerHTML)$('careas').innerHTML=chips('carea',AOPTS,'osaki');
+   return`<circle cx="${x}" cy="${y}" r="11" fill="${h?'var(--ink)':col[p.k]||'var(--acc)'}" stroke="var(--soft)" stroke-width="3"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" font-family="Space Grotesk,sans-serif" fill="${h||p.k==='flight'?'var(--bg)':'#fff'}">${p.lab}</text>`}).join('');
 }
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function commit(msg){st.updated=Date.now();save();push();render();if(msg)toast(msg)}
-function snap(){hist.push(JSON.stringify(st));if(hist.length>50)hist.shift()}
-function undo(){const s=hist.pop();if(!s){toast('沒有可以復原的了',1);return}const cur=st.cur;st=JSON.parse(s);st.cur=cur;commit()}
-let tt;function toast(m,noUndo){$('tmsg').textContent=m;$('tundo').style.display=noUndo?'none':'';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3200)}
+function snap(){hist.push(JSON.stringify(st));if(hist.length>60)hist.shift()}
+function undo(){const s=hist.pop();if(!s){toast('沒有可以復原的了',1);return}const cur=st.cur;st=JSON.parse(s);st.cur=cur;commit('已復原',1)}
+let tt;function toast(m,noUndo){$('tmsg').textContent=m;$('tundo').style.display=noUndo?'none':'';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3000)}
+function appendIdx(items){let idx=items.length;while(idx>0&&items[idx-1].k==='flight'&&!items[idx-1].arr)idx--;if(idx>0&&items[idx-1].name==='成田機場 報到')idx--;return idx}
+// 把卡片搬到 dest（-1 = 候選匣，其他 = 第幾天）；idx 不給就放最後
+function moveTo(id,dest,idx){const f=findIt(id);if(!f)return;if(f.it.lock&&dest<0){toast('確定行程不能移出',1);render();return}
+ snap();f.list.splice(f.i,1);const list=dest<0?st.pool:st.days[dest].items;
+ if(idx==null||idx>list.length)idx=dest<0?list.length:appendIdx(list);
+ list.splice(idx,0,f.it);
+ commit(dest<0?`「${nm(f.it)}」已放回候選`:dest===st.cur?'':`「${nm(f.it)}」已排到 ${dl(st.days[dest].d).md}`)}
 
-function insertAt(day,item,idx){const items=day.items;
- if(idx==null){idx=items.length;while(idx>0&&items[idx-1].k==='flight'&&!items[idx-1].arr)idx--;if(idx>0&&items[idx-1].name==='成田機場 報到')idx--}
- items.splice(idx,0,item)}
-function addSpot(sid,idx){const s=SM[sid];snap();insertAt(st.days[st.cur],{id:uid(),sid,dur:s[6]},idx);commit(`已加入「${s[1]}」`)}
-function addFood(kw,z){const at=(document.querySelector('[name=farea]:checked')||{}).value||'osaki';snap();insertAt(st.days[st.cur],{id:uid(),k:'food',name:z,kw,kwz:z,at,dur:60});commit(`已加入「${z}」`)}
+// 面板
+const sheet=$('sheet'),scrim=$('scrim');
+function openSheet(html,onsubmit){sheet.innerHTML=html;sheet.onsubmit=e=>{e.preventDefault();onsubmit(new FormData(sheet))};sheet.classList.add('open');scrim.classList.add('on');sheet.scrollTop=0}
+function closeSheet(){sheet.classList.remove('open');scrim.classList.remove('on');sheet.onchange=null}
+scrim.onclick=closeSheet;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function stepper(sel){sheet.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const h=sheet.querySelector('[name=dur]');h.value=Math.max(0,+h.value+ +b.dataset.s);$('durv').textContent=h.value+' 分'})}
 
-// sheets
-const pool=$('pool'),scrim=$('scrim');
-function openPool(){pool.classList.add('open');scrim.classList.add('on')}
-function closePool(){pool.classList.remove('open');scrim.classList.remove('on')}
-const sheet=$('sheet'),sscrim=$('sscrim');
-function openSheet(html,onsubmit){sheet.innerHTML=html;sheet.onsubmit=e=>{e.preventDefault();onsubmit(new FormData(sheet))};sheet.classList.add('open');sscrim.classList.add('on')}
-function closeSheet(){sheet.classList.remove('open');sscrim.classList.remove('on')}
-sscrim.onclick=closeSheet;scrim.onclick=closePool;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheet();closePool()}});
-
-function editItem(id){
- const day=st.days[st.cur],it=day.items.find(x=>x.id===id);if(!it)return;
- const dayOpts=st.days.map((d,i)=>[i,dl(d.d).md]);
- openSheet(`<h3>${esc(nm(it))}</h3>
- <span class="lbl">名稱</span><input class="field" name="name" value="${esc(nm(it))}">
+function cardForm(it,isNew){
+ const where=isNew?-1:findIt(it.id).day;
+ const dayOpts=[[-1,'候選']].concat(st.days.map((d,i)=>[i,dl(d.d).md]));
+ const used=new Set([...st.pool,...st.days.flatMap(d=>d.items)].map(x=>x.sid).filter(Boolean));
+ return`<h3>${isNew?'新卡片':esc(nm(it))}</h3>
+ ${it.k==='flight'?'':`<span class="lbl">類型</span><div class="chips">${chips('k',[['food','餐廳'],['spot','景點'],['shop','購物']],it.k)}</div>`}
+ <span class="lbl">名稱</span><input class="field" name="name" value="${esc(isNew?'':nm(it))}" placeholder="例：一蘭 拉麵、teamLab" ${isNew?'autofocus':''}>
+ ${it.sid?'':`<span class="lbl">在哪一區（算交通時間用）</span><div class="chips wrap">${chips('at',AOPTS,it.at||'osaki')}</div>`}
+ <span class="lbl">Tabelog 或其他網址（選填）</span><input class="field" name="link" type="url" inputmode="url" placeholder="https://tabelog.com/tokyo/…" value="${esc(it.link||'')}">
  ${it.k==='flight'?'':`<span class="lbl">停留時間</span><div class="stepper"><button type="button" data-s="-15">−</button><output class="num" id="durv">${+it.dur||0} 分</output><button type="button" data-s="15">+</button><input type="hidden" name="dur" value="${+it.dur||0}"></div>`}
- <span class="lbl">固定時間（選填，例如預約時段）</span><input class="field num" name="fixed" type="time" value="${esc(it.fixed||'')}">
- ${it.sid?'':`<span class="lbl">在哪一區</span><div class="chips">${chips('at',AOPTS,it.at||'osaki')}</div>`}
- <span class="lbl">Tabelog 或其他網址</span><input class="field" name="link" type="url" inputmode="url" placeholder="https://tabelog.com/tokyo/…" value="${esc(it.link||'')}">
+ <span class="lbl">固定時間（選填，例如訂位時間）</span><input class="field num" name="fixed" type="time" value="${esc(it.fixed||'')}">
  <span class="lbl">備註</span><textarea class="field" name="note" rows="2">${esc(it.note||'')}</textarea>
- <span class="lbl">排在哪一天</span><div class="chips">${chips('day',dayOpts,st.cur)}</div>
- <div class="acts">${it.lock?'':'<button class="btn del" type="button" id="del">刪除</button>'}<button class="btn wide" type="button" id="cancel">取消</button><button class="btn pri wide" type="submit">完成</button></div>`,v=>{
-  snap();const n=(v.get('name')||'').trim();if(n&&n!==nm(it))it.name=n;
-  if(v.has('dur'))it.dur=Math.max(0,+v.get('dur')||0);
-  it.fixed=v.get('fixed')||undefined;if(v.get('at'))it.at=v.get('at');
-  it.link=(v.get('link')||'').trim()||undefined;it.note=(v.get('note')||'').trim()||undefined;
-  const to=+v.get('day');if(to!==st.cur){day.items.splice(day.items.indexOf(it),1);insertAt(st.days[to],it)}
-  closeSheet();commit(to!==st.cur?`已移到 ${dl(st.days[to].d).md}`:'已更新')});
- sheet.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const h=sheet.querySelector('[name=dur]');h.value=Math.max(0,+h.value+ +b.dataset.s);$('durv').textContent=h.value+' 分'});
- $('cancel').onclick=closeSheet;
- if($('del'))$('del').onclick=()=>{snap();day.items.splice(day.items.indexOf(it),1);closeSheet();commit(`已刪除「${nm(it)}」`)};
+ <span class="lbl">放在</span><div class="chips">${chips('day',dayOpts,isNew?-1:where)}</div>
+ <div class="acts">${it.lock||isNew?'':'<button class="btn del" type="button" id="del">刪除</button>'}<button class="btn wide" type="button" id="cancel">取消</button><button class="btn pri wide" type="submit">${isNew?'加入':'完成'}</button></div>
+ ${isNew?`<details class="more"><summary>或從推薦景點挑 ›</summary><ul class="sug">${S.filter(s=>s[0]!=='gala').map(s=>`<li><div><b>${s[1]}</b><span class="meta">${A[s[3]][0]} · ${s[6]} 分</span></div><button type="button" data-sug="${s[0]}" ${used.has(s[0])?'disabled aria-label="已加入"':`aria-label="加入 ${s[1]}"`}>${ic(used.has(s[0])?'check':'plus')}</button></li>`).join('')}</ul></details>`:''}`}
+function readForm(it,v){
+ const n=(v.get('name')||'').trim();if(n&&n!==nm(it))it.name=n;
+ if(v.get('k'))it.k=v.get('k');if(v.get('at'))it.at=v.get('at');
+ if(v.has('dur'))it.dur=Math.max(0,+v.get('dur')||0);
+ it.fixed=v.get('fixed')||undefined;it.link=(v.get('link')||'').trim()||undefined;it.note=(v.get('note')||'').trim()||undefined;
+ if(it.k==='food')delete it.kw;
+ return +v.get('day')}
+function newCard(){
+ const it={id:uid(),k:pf!=='all'?pf:'food',at:st.days[st.cur].items.filter(x=>x.k!=='flight').map(x=>pt(x).area).pop()||'osaki',dur:60};
+ openSheet(cardForm(it,true),v=>{if(!(v.get('name')||'').trim()){toast('請輸入名稱',1);return}
+  const d=readForm(it,v);snap();const list=d<0?st.pool:st.days[d].items;list.splice(d<0?list.length:appendIdx(list),0,it);closeSheet();commit(`已新增「${nm(it)}」${d<0?'到候選':''}`)});
+ stepper();$('cancel').onclick=closeSheet;
+ sheet.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const s=SM[b.dataset.sug];snap();st.pool.push({id:uid(),k:'spot',sid:s[0],dur:s[6]});b.disabled=true;b.innerHTML=ic('check');st.updated=Date.now();save();push();renderPool();toast(`「${s[1]}」已加到候選`)});
+ sheet.onchange=(e=>{if(e.target.name==='k'){const h=sheet.querySelector('[name=dur]');if(h&&+h.value===60&&e.target.value==='spot'){h.value=90;$('durv').textContent='90 分'}}});
+}
+function editCard(id){
+ const f=findIt(id);if(!f)return;const it=f.it;
+ openSheet(cardForm(it,false),v=>{snap();const to=readForm(it,v);
+  if(to!==f.day&&!(it.lock&&to<0)){const g=findIt(id);g.list.splice(g.i,1);const list=to<0?st.pool:st.days[to].items;list.splice(to<0?list.length:appendIdx(list),0,it)}
+  closeSheet();commit(to!==f.day?(to<0?'已放回候選':`已排到 ${dl(st.days[to].d).md}`):'已更新')});
+ stepper();$('cancel').onclick=closeSheet;
+ if($('del'))$('del').onclick=()=>{snap();const g=findIt(id);g.list.splice(g.i,1);closeSheet();commit(`已刪除「${nm(it)}」`)};
 }
 function editDay(){
  const day=st.days[st.cur];
  openSheet(`<h3>${dl(day.d).md} 設定</h3>
  <span class="lbl">幾點出門</span><input class="field num" name="start" type="time" value="${esc(day.start)}">
  <span class="lbl">住宿</span><div class="chips wrap">${chips('hotel',HOTELS.map(k=>[k,A[k][0]]),day.hotel)}</div>
- <label class="chip" style="display:block;margin-top:12px"><input type="checkbox" name="all" checked><span>套用到每一天</span></label>
  <div class="acts"><button class="btn wide" type="button" id="cancel">取消</button><button class="btn pri wide" type="submit">完成</button></div>
  <span class="lbl" style="margin-top:28px">備份 / 匯入行程</span>
  <textarea class="field" id="json" rows="3" style="font-size:12px">${esc(JSON.stringify(st))}</textarea>
- <div class="acts"><button class="btn wide" type="button" id="copy">複製</button><button class="btn wide" type="button" id="imp">匯入</button><button class="btn wide del" type="button" id="reset">重設</button></div>`,v=>{
-  snap();if(v.get('start'))day.start=v.get('start');const h=v.get('hotel');
-  if(h){if(v.get('all'))st.days.forEach(d=>d.hotel=h);else day.hotel=h}
-  closeSheet();commit('已更新')});
+ <div class="acts"><button class="btn wide" type="button" id="copy">複製</button><button class="btn wide" type="button" id="imp">匯入</button><button class="btn wide del" type="button" id="reset">全部重設</button></div>`,v=>{
+  snap();if(v.get('start'))day.start=v.get('start');if(v.get('hotel'))day.hotel=v.get('hotel');closeSheet();commit('已更新')});
  $('cancel').onclick=closeSheet;
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('json').value);toast('已複製',1)}catch(e){$('json').select();toast('請手動複製',1)}};
- $('imp').onclick=()=>{try{const d=JSON.parse($('json').value);if(!d.days)throw 0;snap();st=d;st.cur=st.cur||0;closeSheet();commit('已匯入')}catch(e){toast('格式不對，無法匯入',1)}};
+ $('imp').onclick=()=>{try{const d=JSON.parse($('json').value);if(!d.days)throw 0;snap();st=norm(d);st.cur=st.cur||0;closeSheet();commit('已匯入')}catch(e){toast('格式不對，無法匯入',1)}};
  $('reset').onclick=()=>{snap();st=seed();closeSheet();commit('已重設，可按復原')};
 }
 
-// events
-$('tabs').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;st.cur=+b.dataset.i;farea=null;save();render()};
-$('dset').onclick=editDay;
-$('fab').onclick=openPool;$('pclose').onclick=closePool;
-$('seg').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;renderPool()}};
-$('cats').onchange=e=>{cat=e.target.value;renderPool()};
-$('fareas').onchange=e=>{farea=e.target.value};
-$('q').oninput=renderPool;
-$('plist').onclick=e=>{const b=e.target.closest('[data-add]');if(b)addSpot(b.dataset.add)};
-$('fgrid').onclick=e=>{const b=e.target.closest('[data-f]');if(b)addFood(b.dataset.f,b.dataset.z)};
-$('t-cust').onsubmit=e=>{e.preventDefault();const n=$('cname').value.trim();if(!n)return;const at=(document.querySelector('[name=carea]:checked')||{}).value||'osaki';snap();insertAt(st.days[st.cur],{id:uid(),name:n,at,dur:60});$('cname').value='';commit(`已加入「${n}」`)};
+// 事件
+$('tabs').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;st.cur=+b.dataset.i;save();render()};
+$('tabs').onkeydown=e=>{if(e.key==='Enter'){const b=e.target.closest('[data-i]');if(b)b.click()}};
+$('dset').onclick=editDay;$('newb').onclick=newCard;
+$('pf').onchange=e=>{pf=e.target.value;renderPool()};
 $('undo').onclick=undo;$('tundo').onclick=()=>{$('toast').classList.remove('on');undo()};
-$('tl').addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('[data-edit]');if(b)editItem(b.dataset.edit)});
-$('tl').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=e.target.closest('[data-edit]');if(b)editItem(b.dataset.edit)}});
+const openEdit=e=>{if(e.target.closest('a'))return;const b=e.target.closest('[data-edit],.pc');if(b)editCard(b.dataset.edit||b.dataset.id)};
+$('tl').addEventListener('click',openEdit);$('pool').addEventListener('click',openEdit);
+for(const el of [$('tl'),$('pool')])el.addEventListener('keydown',e=>{if(e.key==='Enter')openEdit(e)});
 
-// drag
+// 拖拉：時間軸 ⇄ 候選匣 ⇄ 日期
 function initSort(){
  if(!window.Sortable){setTimeout(initSort,300);return}
- Sortable.create($('tl'),{group:{name:'trip',put:true},filter:'.locked,a',preventOnFilter:false,delay:280,delayOnTouchOnly:true,touchStartThreshold:6,animation:180,ghostClass:'ghost',chosenClass:'chosen',
-  onStart:()=>{navigator.vibrate&&navigator.vibrate(10)},
-  onEnd:e=>{if(e.from!==e.to||e.oldIndex===e.newIndex)return;snap();const it=st.days[st.cur].items.splice(e.oldIndex,1)[0];st.days[st.cur].items.splice(e.newIndex,0,it);commit()},
-  onAdd:e=>{const sid=e.item.dataset.sid;e.item.remove();if(sid)addSpot(sid,Math.min(e.newIndex,st.days[st.cur].items.length))}});
- if(matchMedia('(min-width:960px)').matches)Sortable.create($('plist'),{group:{name:'trip',pull:'clone',put:false},sort:false,filter:'.add',preventOnFilter:false,animation:150});
+ const common={group:'trip',delay:220,delayOnTouchOnly:true,touchStartThreshold:5,animation:180,ghostClass:'ghost',chosenClass:'chosen',
+  filter:'.locked,[data-empty],a',preventOnFilter:false,fallbackOnBody:true,swapThreshold:.6,
+  onStart:()=>{document.body.classList.add('dragging');navigator.vibrate&&navigator.vibrate(10)},
+  onEnd:e=>{document.body.classList.remove('dragging');document.querySelectorAll('.d.over').forEach(x=>x.classList.remove('over'))}};
+ Sortable.create($('tl'),{...common,
+  onUpdate:e=>{const items=st.days[st.cur].items;const it=items[e.oldIndex];snap();items.splice(e.oldIndex,1);items.splice(e.newIndex,0,it);commit()},
+  onAdd:e=>{const id=e.item.dataset.id;e.item.remove();const real=[...$('tl').children].slice(0,e.newIndex).filter(x=>!x.dataset.empty).length;moveTo(id,st.cur,real)}});
+ Sortable.create($('pool'),{...common,
+  onUpdate:e=>{if(pf!=='all'){render();return}const it=st.pool[e.oldIndex];snap();st.pool.splice(e.oldIndex,1);st.pool.splice(e.newIndex,0,it);commit()},
+  onAdd:e=>{const id=e.item.dataset.id;e.item.remove();moveTo(id,-1,pf==='all'?e.newIndex:null)}});
+ bindTabs();
 }
+function bindTabs(){for(const t of $('tabs').children){if(t._s)continue;t._s=Sortable.create(t,{group:{name:'trip',pull:false,put:true},sort:false,
+  onAdd:e=>{const id=e.item.dataset.id;e.item.remove();moveTo(id,+t.dataset.i)}});
+  t.addEventListener('dragenter',()=>t.classList.add('over'));t.addEventListener('dragleave',()=>t.classList.remove('over'))}}
 initSort();
 
 // 雲端同步：GitHub Pages 用 Firebase，在 Claude 上用內建 db
@@ -489,7 +481,7 @@ function push(){if(!writer||!st.updated)return;clearTimeout(pending);pending=set
 function remote(r,fresh){
  if(!r||!r.json){if(fresh)push();setSync('已同步','ok');return}
  let d;try{d=JSON.parse(r.json)}catch(e){return}
- if((d.updated||0)>(st.updated||0)){const cur=st.cur;st=d;st.cur=cur;save();if(!sheet.classList.contains('open'))render()}
+ if((d.updated||0)>(st.updated||0)){const cur=st.cur;st=norm(d);st.cur=cur;save();if(!sheet.classList.contains('open')&&!document.body.classList.contains('dragging'))render()}
  else if((d.updated||0)<(st.updated||0)&&fresh)push();
  setSync('已同步','ok')}
 if(window.claude&&window.claude.use){(async()=>{try{
