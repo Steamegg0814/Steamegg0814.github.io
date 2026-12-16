@@ -199,6 +199,12 @@ body:not(.money) #vmoney,body:not(.money) #addx{display:none}
 .chip.ck input:checked+span::before{content:"✓";margin-right:5px;font-weight:700}
 .mrow{display:flex;gap:8px;margin-bottom:8px}
 .mrow input{flex:1}
+.geo{display:flex;gap:8px}.geo input{flex:1}
+.geor{list-style:none;margin:6px 0 0;padding:0}
+.geor button{display:block;width:100%;text-align:left;padding:9px 4px;border-bottom:1px solid var(--line);min-height:44px}
+.geor b{display:block;font-size:15px;font-weight:500}
+#pmap{height:190px;border-radius:14px;margin-top:10px;background:var(--soft);z-index:1}
+#pmap.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
 footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -342,7 +348,8 @@ const enc=encodeURIComponent;
 const chips=(name,opts,val)=>opts.map(([v,l])=>`<label class="chip"><input type="radio" name="${name}" value="${esc(v)}"${String(v)===String(val)?' checked':''}><span>${esc(l)}</span></label>`).join('');
 const AOPTS=Object.entries(A).map(([k,a])=>[k,a[0]]);
 
-function pt(it){if(it.sid&&SM[it.sid]){const s=SM[it.sid];return{lat:s[4],lng:s[5],area:s[3]}}const a=A[it.at]||A.osaki;return{lat:a[2],lng:a[3],area:A[it.at]?it.at:'osaki'}}
+function nearA(lat,lng){let best='osaki',bd=1e9;for(const[k,a]of Object.entries(A)){const d=hav({lat,lng},{lat:a[2],lng:a[3]});if(d<bd){bd=d;best=k}}return best}
+function pt(it){if(it.sid&&SM[it.sid]){const s=SM[it.sid];return{lat:s[4],lng:s[5],area:s[3]}}if(it.lat!=null)return{lat:+it.lat,lng:+it.lng,area:A[it.at]?it.at:nearA(+it.lat,+it.lng)};const a=A[it.at]||A.osaki;return{lat:a[2],lng:a[3],area:A[it.at]?it.at:'osaki'}}
 const hpt=k=>{const a=A[k]||A.osaki;return{lat:a[2],lng:a[3],area:k}};
 const nm=it=>it.name||(SM[it.sid]?SM[it.sid][1]:'?');
 const area=it=>A[pt(it).area];
@@ -375,7 +382,7 @@ function links(it,ak){const L=[],u=safeUrl(it.link),isT=/tabelog/.test(u);
  if(u)L.push(`<a class="${isT?'tb':''}" href="${esc(u)}" target="_blank" rel="noopener">${ic(isT?'fork':'link')}${isT?'Tabelog':'連結'}</a>`);
  if(it.k==='food'&&!isT)L.push(`<a class="tb" href="${tabe(ak,it.kw||nm(it))}" target="_blank" rel="noopener">${ic('fork')}Tabelog 搜尋</a>`);
  if(it.k==='spot'||it.k==='shop')L.push(`<a class="tb" href="${tabe(ak,'')}" target="_blank" rel="noopener">${ic('fork')}附近美食</a>`);
- if(it.k!=='flight')L.push(`<a href="https://www.google.com/maps/search/?api=1&query=${enc(it.sid?SM[it.sid][2]:nm(it)+' '+(A[ak]?A[ak][1]:''))}" target="_blank" rel="noopener">${ic('map')}地圖</a>`);
+ if(it.k!=='flight')L.push(`<a href="https://www.google.com/maps/search/?api=1&query=${it.lat!=null?(+it.lat)+','+(+it.lng):enc(it.sid?SM[it.sid][2]:nm(it)+' '+(A[ak]?A[ak][1]:''))}" target="_blank" rel="noopener">${ic('map')}地圖</a>`);
  return L.join('')}
 
 let pf='all';
@@ -396,7 +403,7 @@ function render(){
   if(r.late)m+=`<span class="late">趕不上 ${esc(it.fixed)}，晚 ${r.late} 分</span>`;
   const note=it.note||(it.sid&&SM[it.sid][7])||'';
   const endT=it.k==='flight'?(it.arr?'抵 '+it.arr:''):fm(r.e);
-  const meta=[it.k==='flight'?'':a[0],it.dur&&it.k!=='flight'?`${it.dur} 分`:'',it.fixed&&it.k!=='flight'?`固定 ${esc(it.fixed)}`:''].filter(Boolean).join(' · ');
+  const meta=[it.k==='flight'?'':(it.addr?shortAddr(it.addr):a[0]),it.dur&&it.k!=='flight'?`${it.dur} 分`:'',it.fixed&&it.k!=='flight'?`固定 ${esc(it.fixed)}`:''].filter(Boolean).join(' · ');
   return`<li class="st k-${it.k}${it.lock?' locked':''}" data-id="${it.id}"><div class="mv">${m}</div>
   <div class="it"><div class="tm num">${fm(r.s)}<small>${endT}</small></div>
   <div class="card" data-edit="${it.id}" role="button" tabindex="0"><div class="ct">${it.k==='flight'?ic('plane'):''}<b>${esc(nm(it))}</b><span class="tag">${it.lock?'確定':KIND[it.k][0]}</span></div>
@@ -411,7 +418,7 @@ function renderPool(){
  $('pcount').textContent=st.pool.length?` ${st.pool.length}`:'';
  $('pf').innerHTML=chips('pf',[['all','全部'],['food','餐廳'],['spot','景點'],['shop','購物']].map(([k,l])=>[k,l+(counts[k]?' '+counts[k]:'')]),pf);
  const list=st.pool.filter(x=>pf==='all'||x.k===pf);
- $('pool').innerHTML=list.map(it=>{const a=area(it);return`<li class="pc k-${it.k}" data-id="${it.id}" tabindex="0"><b>${esc(nm(it))}</b><div class="meta">${esc(a?a[0]:'')} · ${+it.dur||0} 分</div><div class="meta">&nbsp;</div><span class="tag">${KIND[it.k][0]}</span></li>`}).join('')
+ $('pool').innerHTML=list.map(it=>{const a=area(it);return`<li class="pc k-${it.k}" data-id="${it.id}" tabindex="0"><b>${esc(nm(it))}</b><div class="meta">${esc(it.addr?shortAddr(it.addr):(a?a[0]:''))}${it.lat==null&&!it.sid?' · 未設地址':''}</div><div class="meta">${+it.dur||0} 分</div><span class="tag">${KIND[it.k][0]}</span></li>`}).join('')
   +(st.pool.length?'':'<li class="pempty" data-empty="1">按「新卡片」加想去的餐廳或景點，再長按拖到上面的行程裡。</li>');
 }
 
@@ -456,7 +463,7 @@ function moveTo(id,dest,idx){const f=findIt(id);if(!f)return;if(f.it.lock&&dest<
 // 面板
 const sheet=$('sheet'),scrim=$('scrim');
 function openSheet(html,onsubmit){sheet.innerHTML=html;sheet.onsubmit=e=>{e.preventDefault();onsubmit(new FormData(sheet))};sheet.classList.add('open');scrim.classList.add('on');sheet.scrollTop=0}
-function closeSheet(){sheet.classList.remove('open');scrim.classList.remove('on');sheet.onchange=null}
+function closeSheet(){sheet.classList.remove('open');scrim.classList.remove('on');sheet.onchange=null;sheet.oninput=null;if(PM){setTimeout(()=>{if(PM&&!sheet.classList.contains('open')){PM.remove();PM=null}},300)}}
 scrim.onclick=closeSheet;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function stepper(sel){sheet.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const h=sheet.querySelector('[name=dur]');h.value=Math.max(0,+h.value+ +b.dataset.s);$('durv').textContent=h.value+' 分'})}
 
@@ -467,7 +474,12 @@ function cardForm(it,isNew){
  return`<h3>${isNew?'新卡片':esc(nm(it))}</h3>
  ${it.k==='flight'?'':`<span class="lbl">類型</span><div class="chips">${chips('k',[['food','餐廳'],['spot','景點'],['shop','購物']],it.k)}</div>`}
  <span class="lbl">名稱</span><input class="field" name="name" value="${esc(isNew?'':nm(it))}" placeholder="例：一蘭 拉麵、teamLab" ${isNew?'autofocus':''}>
- ${it.sid?'':`<span class="lbl">在哪一區（算交通時間用）</span><div class="chips cw">${chips('at',AOPTS,it.at||'osaki')}</div>`}
+ ${it.sid||it.k==='flight'?'':`<span class="lbl">地址、店名或 Google Maps 連結（算交通用）</span>
+ <div class="geo"><input class="field" id="geoq" value="${esc(it.addr||'')}" placeholder="例：渋谷区神南1-22-7、一蘭 渋谷" autocomplete="off" enterkeyhint="search"><button class="btn" type="button" id="geob">搜尋</button></div>
+ <ul class="geor" id="geor"></ul>
+ <div id="pmap"></div><p class="meta" id="geos"></p>
+ <input type="hidden" name="lat" value="${it.lat??''}"><input type="hidden" name="lng" value="${it.lng??''}"><input type="hidden" name="addr" value="${esc(it.addr||'')}">
+ <details class="more"><summary>沒有地址？改選大概區域 ›</summary><div class="chips cw" id="areac">${chips('at',AOPTS,it.at||'osaki')}</div></details>`}
  <span class="lbl">Tabelog 或其他網址（選填）</span><input class="field" name="link" type="url" inputmode="url" placeholder="https://tabelog.com/tokyo/…" value="${esc(it.link||'')}">
  ${it.k==='flight'?'':`<span class="lbl">停留時間</span><div class="stepper"><button type="button" data-s="-15">−</button><output class="num" id="durv">${+it.dur||0} 分</output><button type="button" data-s="15">+</button><input type="hidden" name="dur" value="${+it.dur||0}"></div>`}
  <span class="lbl">固定時間（選填，例如訂位時間）</span><input class="field num" name="fixed" type="time" value="${esc(it.fixed||'')}">
@@ -478,15 +490,57 @@ function cardForm(it,isNew){
 function readForm(it,v){
  const n=(v.get('name')||'').trim();if(n&&n!==nm(it))it.name=n;
  if(v.get('k'))it.k=v.get('k');if(v.get('at'))it.at=v.get('at');
+ if(v.has('lat')){const la=parseFloat(v.get('lat')),lo=parseFloat(v.get('lng'));if(la&&lo){it.lat=la;it.lng=lo;it.addr=(v.get('addr')||'').trim()||undefined;it.at=nearA(la,lo)}else{delete it.lat;delete it.lng;delete it.addr}}
  if(v.has('dur'))it.dur=Math.max(0,+v.get('dur')||0);
  it.fixed=v.get('fixed')||undefined;it.link=(v.get('link')||'').trim()||undefined;it.note=(v.get('note')||'').trim()||undefined;
  if(it.k==='food')delete it.kw;
  return +v.get('day')}
+
+// ===== 地址搜尋 + 地圖選點 =====
+const shortAddr=s=>String(s).replace(/^日本[、,\s]*/,'').replace(/^〒?\d{3}-?\d{4}\s*/,'').replace(/^東京都/,'').slice(0,22);
+function parseGmap(q){let m=q.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||q.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||q.match(/^\s*(-?\d{2}\.\d+)\s*,\s*(-?\d{3}\.\d+)\s*$/);return m?[+m[1],+m[2]]:null}
+const inJP=x=>x.lat>24&&x.lat<46&&x.lng>122&&x.lng<146;
+async function geocode(q){
+ const g=parseGmap(q);if(g)return[{name:'連結裡的位置',addr:'',lat:g[0],lng:g[1]}];
+ if(/goo\.gl|maps\.app/.test(q))throw new Error('short');
+ const ph=fetch(`https://photon.komoot.io/api/?q=${enc(q)}&limit=6&lat=35.68&lon=139.76&lang=default`).then(r=>r.json()).then(d=>d.features.map(f=>{const p=f.properties;return{name:p.name||p.street||'',addr:[p.state,p.city,p.district,p.locality,p.street,p.housenumber].filter(Boolean).join(' '),lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}})).catch(()=>[]);
+ const gs=fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${enc(q)}`).then(r=>r.json()).then(d=>d.slice(0,5).map(f=>({name:f.properties.title,addr:f.properties.title,lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]}))).catch(()=>[]);
+ const[a,b]=await Promise.all([ph,gs]);
+ const isAddr=/[都道府県市区町村丁目番号]|\d+-\d+/.test(q);
+ const out=(isAddr?[...b,...a]:[...a,...b]).filter(inJP);const seen=new Set();
+ return out.filter(x=>{const k=x.lat.toFixed(4)+x.lng.toFixed(4);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)}
+let PM=null;
+function geoUI(it){
+ if(!$('geoq'))return;
+ const la=sheet.querySelector('[name=lat]'),lo=sheet.querySelector('[name=lng]'),ad=sheet.querySelector('[name=addr]');
+ const status=()=>{$('geos').textContent=la.value?`已定位${ad.value?'：'+shortAddr(ad.value):''}・點地圖可以微調`:'還沒有位置：搜尋地址或店名，或直接點地圖'};
+ let mk=null;
+ const set=(lat,lng,addr,move)=>{la.value=lat.toFixed(6);lo.value=lng.toFixed(6);if(addr!=null)ad.value=addr;
+  const c=sheet.querySelector('[name=at]:checked');if(c)c.checked=false;
+  if(PM){if(mk)mk.setLatLng([lat,lng]);else mk=L.marker([lat,lng],{icon:L.divIcon({className:'',html:'<div class="mk">●</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(PM);if(move)PM.setView([lat,lng],16)}status()};
+ if(PM){PM.remove();PM=null}
+ if(window.L){PM=L.map('pmap',{zoomControl:true,attributionControl:false,scrollWheelZoom:false,tap:false});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(PM);$('pmap').classList.toggle('dk',dark());
+  const p=la.value?{lat:+la.value,lng:+lo.value}:pt(it);PM.setView([p.lat,p.lng],la.value?16:13);if(la.value)set(+la.value,+lo.value,null,false);
+  PM.on('click',e=>set(e.latlng.lat,e.latlng.lng,ad.value||'地圖選點',false));
+  setTimeout(()=>PM&&PM.invalidateSize(),320)}else $('pmap').style.display='none';
+ status();
+ const run=async()=>{const q=$('geoq').value.trim()||(sheet.querySelector('[name=name]').value||'').trim();if(!q){toast('先輸入地址或店名',1);return}
+  $('geor').innerHTML='<li class="meta">搜尋中…</li>';
+  try{const res=await geocode(q);
+   if(res.length===1&&res[0].name==='連結裡的位置'){$('geor').innerHTML='';set(res[0].lat,res[0].lng,q.startsWith('http')?'Google Maps 位置':q,true);return}
+   $('geor').innerHTML=res.map((x,i)=>`<li><button type="button" data-g="${i}"><b>${esc(x.name||x.addr)}</b><span class="meta">${esc(shortAddr(x.addr||''))}</span></button></li>`).join('')||'<li class="meta">找不到，換個寫法（日文店名或地址較準），或直接點地圖</li>';
+   $('geor').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const x=res[+b.dataset.g];set(x.lat,x.lng,x.addr||x.name,true);$('geor').innerHTML=''}}
+  catch(e){$('geor').innerHTML=`<li class="meta">${e.message==='short'?'短網址讀不到位置：請在 Google Maps 複製地址貼上，或用電腦版的長網址':'搜尋失敗，請稍後再試或直接點地圖'}</li>`}};
+ $('geob').onclick=run;$('geoq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run()}});
+ $('geoq').addEventListener('paste',()=>setTimeout(()=>{if(parseGmap($('geoq').value))run()},0));
+ if($('areac'))$('areac').addEventListener('change',()=>{la.value='';lo.value='';ad.value='';if(mk&&PM){PM.removeLayer(mk);mk=null}const k=sheet.querySelector('[name=at]:checked').value;if(PM)PM.setView([A[k][2],A[k][3]],14);$('geos').textContent='用區域「'+A[k][0]+'」估算交通'});
+}
 function newCard(){
- const it={id:uid(),k:pf!=='all'?pf:'food',at:st.days[st.cur].items.filter(x=>x.k!=='flight').map(x=>pt(x).area).pop()||'osaki',dur:60};
+ const it={id:uid(),k:pf!=='all'?pf:'food',at:st.days[st.cur].items.filter(x=>x.k!=='flight').map(x=>pt(x).area).filter(a=>a!=='nrt'&&a!=='yuzawa').pop()||st.days[st.cur].hotel||'osaki',dur:60};
  openSheet(cardForm(it,true),v=>{if(!(v.get('name')||'').trim()){toast('請輸入名稱',1);return}
   const d=readForm(it,v);snap();const list=d<0?st.pool:st.days[d].items;list.splice(d<0?list.length:appendIdx(list),0,it);closeSheet();commit(`已新增「${nm(it)}」${d<0?'到候選':''}`)});
- stepper();$('cancel').onclick=closeSheet;
+ stepper();$('cancel').onclick=closeSheet;geoUI(it);
  sheet.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const s=SM[b.dataset.sug];snap();st.pool.push({id:uid(),k:'spot',sid:s[0],dur:s[6]});b.disabled=true;b.innerHTML=ic('check');st.updated=Date.now();save();push();renderPool();toast(`「${s[1]}」已加到候選`)});
  sheet.onchange=(e=>{if(e.target.name==='k'){const h=sheet.querySelector('[name=dur]');if(h&&+h.value===60&&e.target.value==='spot'){h.value=90;$('durv').textContent='90 分'}}});
 }
@@ -495,7 +549,7 @@ function editCard(id){
  openSheet(cardForm(it,false),v=>{snap();const to=readForm(it,v);
   if(to!==f.day&&!(it.lock&&to<0)){const g=findIt(id);g.list.splice(g.i,1);const list=to<0?st.pool:st.days[to].items;list.splice(to<0?list.length:appendIdx(list),0,it)}
   closeSheet();commit(to!==f.day?(to<0?'已放回候選':`已排到 ${dl(st.days[to].d).md}`):'已更新')});
- stepper();$('cancel').onclick=closeSheet;
+ stepper();$('cancel').onclick=closeSheet;geoUI(it);
  if($('del'))$('del').onclick=()=>{snap();const g=findIt(id);g.list.splice(g.i,1);closeSheet();commit(`已刪除「${nm(it)}」`)};
 }
 function editDay(){
