@@ -101,7 +101,7 @@ main{padding-top:20px;padding-bottom:240px}
 .th h3 span{color:var(--mute);font-weight:500;font-size:14px;margin-left:4px}
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chips.wrap{flex-wrap:wrap;overflow:visible}
+.chips.cw{flex-wrap:wrap;overflow:visible}
 .chip{position:relative;flex:none}
 .chip input{position:absolute;opacity:0;pointer-events:none}
 .chip span{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;white-space:nowrap;cursor:pointer}
@@ -151,17 +151,58 @@ details.more summary{cursor:pointer;color:var(--acc);font-size:14px;font-weight:
 #toast{position:fixed;left:50%;top:calc(130px + env(safe-area-inset-top));transform:translate(-50%,-10px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:10px 8px 10px 16px;border-radius:14px;display:flex;gap:10px;align-items:center;z-index:40;max-width:calc(100% - 32px);font-size:14px;transition:.2s}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{color:var(--acc);font-weight:700;min-height:34px;padding:0 8px;filter:brightness(1.6)}
+.vs{display:flex;background:var(--soft);border-radius:10px;padding:3px;margin-left:auto}
+.vs button{min-height:32px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:500;color:var(--mute)}
+.vs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+body.money .days,body.money #tray,body.money #vplan,body.money footer{display:none}
+body:not(.money) #vmoney,body:not(.money) #addx{display:none}
+#vmoney{padding-top:20px;padding-bottom:120px}
+.mh{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;justify-content:space-between}
+.mh h2{margin:0;font-size:clamp(30px,7vw,40px);line-height:1.05;font-weight:900}
+.big{margin:18px 0 6px;font-size:clamp(38px,10vw,56px);font-weight:700;line-height:1}
+.big small{display:block;font-size:15px;font-weight:500;color:var(--mute);margin-top:8px;font-family:"Noto Sans TC",sans-serif}
+.mgrid{display:grid;gap:28px;margin-top:22px}
+@media(min-width:960px){.mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start}}
+.mgrid h3{margin:0 0 10px;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pp{background:var(--soft);border-radius:14px;padding:10px 12px}
+.pp b{display:block;font-size:15px}
+.pp .num{font-size:17px;font-weight:700}
+.pp .meta{font-size:12px}
+.pos{color:var(--ok)}.neg{color:var(--warn)}
+.settle{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.settle li{display:flex;align-items:center;gap:10px;background:var(--accs);border-radius:14px;padding:12px 14px}
+.settle li span{flex:1}
+.settle .num{font-weight:700;font-size:17px;text-align:right}
+.settle small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.xday{font-size:13px;color:var(--mute);margin:16px 0 6px;display:flex;justify-content:space-between}
+.xl{list-style:none;margin:0;padding:0}
+.xi{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.xi .dot{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;background:var(--cs,var(--soft));color:var(--c,var(--ink))}
+.xi .bd{flex:1}
+.xi b{font-size:15px;font-weight:500;display:block}
+.xi .amt{text-align:right;font-weight:700}
+.xi .amt small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.c-food{--c:var(--food);--cs:var(--foods)}.c-shop{--c:var(--shop);--cs:var(--shops)}.c-move{--c:var(--acc);--cs:var(--accs)}
+#addx{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:12;border-radius:999px;padding:0 24px;min-height:52px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.amtin{display:flex;align-items:center;gap:8px}
+.amtin input{flex:1;font-size:34px;font-weight:700;border:0;background:none;outline:0;min-height:56px;font-family:"Space Grotesk",sans-serif}
+.conv{font-size:14px;color:var(--mute)}
+.chip.ck input:checked+span::before{content:"✓";margin-right:5px;font-weight:700}
+.mrow{display:flex;gap:8px;margin-bottom:8px}
+.mrow input{flex:1}
 footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
- <div class="top"><h1>東京 6 日</h1><span id="sync"></span></div>
+ <div class="top" style="align-items:center"><h1>東京 6 日</h1><div class="vs" id="vs"><button type="button" data-v="plan" aria-pressed="true">行程</button><button type="button" data-v="money" aria-pressed="false">記帳</button></div></div>
+ <div style="display:flex;justify-content:flex-end;margin-top:2px"><span id="sync"></span></div>
  <div class="days" id="tabs" role="tablist" aria-label="選擇日期，也可以把卡片拖到日期上"></div>
 </div></header>
 
-<main class="wrap"><div class="grid">
+<main class="wrap" id="vplan"><div class="grid">
 <section>
  <div class="dh"><h2 id="dtitle"></h2><button class="dset" id="dset" type="button"></button></div>
  <div class="stats" id="stats"></div>
@@ -179,8 +220,23 @@ footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;mar
  <ul class="pool" id="pool" data-list="pool"></ul>
 </aside>
 </div></main>
+<main class="wrap" id="vmoney">
+ <div class="mh"><h2>記帳・分帳</h2><button class="dset" id="rateb" type="button"></button></div>
+ <div class="big num" id="mtotal"></div>
+ <div class="chips" id="mcur" style="margin-top:12px"></div>
+ <div class="mgrid">
+  <div>
+   <h3>每個人<button class="btn sm" id="memb" type="button">編輯成員</button></h3>
+   <div class="ppl" id="ppl"></div>
+   <h3 style="margin-top:24px">怎麼還錢</h3>
+   <ul class="settle" id="settle"></ul>
+  </div>
+  <div><h3>明細</h3><div id="xlist"></div></div>
+ </div>
+</main>
 <footer>交通時間依距離估算，實際請按「路線」開 Google Maps。年末年始（12/29–1/3）許多景點、店家休息或縮短營業，出發前請確認。</footer>
 
+<button class="btn pri" id="addx" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>記一筆</button>
 <div class="scrim" id="scrim"></div>
 <form id="sheet" aria-label="編輯卡片"></form>
 <div id="toast" role="status"><span id="tmsg"></span><button type="button" id="tundo">復原</button></div>
@@ -260,7 +316,7 @@ function seed(){return{v:2,h2:1,updated:0,cur:0,pool:[],days:[
   {id:uid(),name:'成田機場 報到',at:'nrt',fixed:'13:00',dur:150,lock:1,note:'起飛前 2.5 小時到'},
   {id:uid(),k:'flight',name:'CX451 成田 → 台北',at:'nrt',fixed:'15:30',dur:0,lock:1,skip:1,note:'15:30 起飛，18:35 抵達台北'}]}
 ]}}
-function norm(s){if(!s.pool)s.pool=[];if(!s.h2){s.days.forEach(d=>{if(d.hotel==='shinjuku')d.hotel='osaki'});s.h2=1}
+function norm(s){if(!s.pool)s.pool=[];if(!s.members)s.members=[{id:'me',name:'我'}];if(!s.rate)s.rate=0.2045;if(!s.h2){s.days.forEach(d=>{if(d.hotel==='shinjuku')d.hotel='osaki'});s.h2=1}
  for(const it of [...s.pool,...s.days.flatMap(d=>d.items)]){if(!it.k)it.k='spot';if(it.k==='food'&&it.kwz&&!it.name)it.name=it.kwz}
  return s}
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -373,7 +429,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function commit(msg){st.updated=Date.now();save();push();render();if(msg)toast(msg)}
 function snap(){hist.push(JSON.stringify(st));if(hist.length>60)hist.shift()}
 function undo(){const s=hist.pop();if(!s){toast('沒有可以復原的了',1);return}const cur=st.cur;st=JSON.parse(s);st.cur=cur;commit('已復原',1)}
-let tt;function toast(m,noUndo){$('tmsg').textContent=m;$('tundo').style.display=noUndo?'none':'';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3000)}
+let tt;function toast(m,noUndo){if(noUndo||!/刪除這筆/.test(m))xundo=null;$('tmsg').textContent=m;$('tundo').style.display=noUndo?'none':'';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3000)}
 function appendIdx(items){let idx=items.length;while(idx>0&&items[idx-1].k==='flight'&&!items[idx-1].arr)idx--;if(idx>0&&items[idx-1].name==='成田機場 報到')idx--;return idx}
 // 把卡片搬到 dest（-1 = 候選匣，其他 = 第幾天）；idx 不給就放最後
 function moveTo(id,dest,idx){const f=findIt(id);if(!f)return;if(f.it.lock&&dest<0){toast('確定行程不能移出',1);render();return}
@@ -396,7 +452,7 @@ function cardForm(it,isNew){
  return`<h3>${isNew?'新卡片':esc(nm(it))}</h3>
  ${it.k==='flight'?'':`<span class="lbl">類型</span><div class="chips">${chips('k',[['food','餐廳'],['spot','景點'],['shop','購物']],it.k)}</div>`}
  <span class="lbl">名稱</span><input class="field" name="name" value="${esc(isNew?'':nm(it))}" placeholder="例：一蘭 拉麵、teamLab" ${isNew?'autofocus':''}>
- ${it.sid?'':`<span class="lbl">在哪一區（算交通時間用）</span><div class="chips wrap">${chips('at',AOPTS,it.at||'osaki')}</div>`}
+ ${it.sid?'':`<span class="lbl">在哪一區（算交通時間用）</span><div class="chips cw">${chips('at',AOPTS,it.at||'osaki')}</div>`}
  <span class="lbl">Tabelog 或其他網址（選填）</span><input class="field" name="link" type="url" inputmode="url" placeholder="https://tabelog.com/tokyo/…" value="${esc(it.link||'')}">
  ${it.k==='flight'?'':`<span class="lbl">停留時間</span><div class="stepper"><button type="button" data-s="-15">−</button><output class="num" id="durv">${+it.dur||0} 分</output><button type="button" data-s="15">+</button><input type="hidden" name="dur" value="${+it.dur||0}"></div>`}
  <span class="lbl">固定時間（選填，例如訂位時間）</span><input class="field num" name="fixed" type="time" value="${esc(it.fixed||'')}">
@@ -431,7 +487,7 @@ function editDay(){
  const day=st.days[st.cur];
  openSheet(`<h3>${dl(day.d).md} 設定</h3>
  <span class="lbl">幾點出門</span><input class="field num" name="start" type="time" value="${esc(day.start)}">
- <span class="lbl">住宿</span><div class="chips wrap">${chips('hotel',HOTELS.map(k=>[k,A[k][0]]),day.hotel)}</div>
+ <span class="lbl">住宿</span><div class="chips cw">${chips('hotel',HOTELS.map(k=>[k,A[k][0]]),day.hotel)}</div>
  <div class="acts"><button class="btn wide" type="button" id="cancel">取消</button><button class="btn pri wide" type="submit">完成</button></div>
  <span class="lbl" style="margin-top:28px">備份 / 匯入行程</span>
  <textarea class="field" id="json" rows="3" style="font-size:12px">${esc(JSON.stringify(st))}</textarea>
@@ -448,7 +504,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;st.cur=+
 $('tabs').onkeydown=e=>{if(e.key==='Enter'){const b=e.target.closest('[data-i]');if(b)b.click()}};
 $('dset').onclick=editDay;$('newb').onclick=newCard;
 $('pf').onchange=e=>{pf=e.target.value;renderPool()};
-$('undo').onclick=undo;$('tundo').onclick=()=>{$('toast').classList.remove('on');undo()};
+$('undo').onclick=undo;$('tundo').onclick=()=>{$('toast').classList.remove('on');if(xundo){const f=xundo;xundo=null;f();return}undo()};
 const openEdit=e=>{if(e.target.closest('a'))return;const b=e.target.closest('[data-edit],.pc');if(b)editCard(b.dataset.edit||b.dataset.id)};
 $('tl').addEventListener('click',openEdit);$('pool').addEventListener('click',openEdit);
 for(const el of [$('tl'),$('pool')])el.addEventListener('keydown',e=>{if(e.key==='Enter')openEdit(e)});
@@ -473,6 +529,103 @@ function bindTabs(){for(const t of $('tabs').children){if(t._s)continue;t._s=Sor
   t.addEventListener('dragenter',()=>t.classList.add('over'));t.addEventListener('dragleave',()=>t.classList.remove('over'))}}
 initSort();
 
+
+// ===== 記帳・分帳 =====
+const XKEY='tokyo-exp-v1';
+let EX={};try{EX=JSON.parse(localStorage.getItem(XKEY))||{}}catch(e){}
+let view='plan';try{view=localStorage.getItem('tokyo-view')||'plan'}catch(e){}
+let mcur='TWD';try{mcur=localStorage.getItem('tokyo-mcur')||'TWD'}catch(e){}
+const XC=[['food','餐飲'],['move','交通'],['shop','購物'],['ticket','門票'],['stay','住宿'],['other','其他']];
+const XCM=Object.fromEntries(XC);
+const nf=n=>Math.round(n).toLocaleString('en-US');
+const fT=n=>'NT$'+nf(n),fJ=n=>'¥'+nf(n);
+const toT=e=>e.cur==='JPY'?e.amt*(e.rate||st.rate):e.amt;
+const show=t=>mcur==='TWD'?fT(t):fJ(t/st.rate);
+const showAlt=t=>mcur==='TWD'?fJ(t/st.rate):fT(t);
+const mname=id=>(st.members.find(m=>m.id===id)||{name:'（已移除）'}).name;
+let xwriter=null;
+function saveEX(){try{localStorage.setItem(XKEY,JSON.stringify(EX))}catch(e){}}
+async function putX(id,v){if(v)EX[id]=v;else delete EX[id];saveEX();renderMoney();if(xwriter){try{await xwriter(id,v)}catch(e){toast('記帳同步失敗，已存本機',1)}}}
+function setView(v){view=v;try{localStorage.setItem('tokyo-view',v)}catch(e){}document.body.classList.toggle('money',v==='money');for(const b of $('vs').children)b.setAttribute('aria-pressed',b.dataset.v===v);if(v==='money')renderMoney();window.scrollTo(0,0)}
+function settle(){
+ const bal={};st.members.forEach(m=>bal[m.id]=0);const paid={},owe={};
+ for(const e of Object.values(EX)){if(!e||!e.split||!e.split.length)continue;const t=toT(e);
+  paid[e.payer]=(paid[e.payer]||0)+t;bal[e.payer]=(bal[e.payer]||0)+t;
+  for(const s of e.split){const sh=t/e.split.length;owe[s]=(owe[s]||0)+sh;bal[s]=(bal[s]||0)-sh}}
+ const cr=[],db=[];for(const[k,v]of Object.entries(bal)){if(v>0.5)cr.push([k,v]);else if(v<-0.5)db.push([k,-v])}
+ cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);const tx=[];let i=0,j=0;
+ while(i<db.length&&j<cr.length){const x=Math.min(db[i][1],cr[j][1]);tx.push([db[i][0],cr[j][0],x]);db[i][1]-=x;cr[j][1]-=x;if(db[i][1]<0.5)i++;if(cr[j][1]<0.5)j++}
+ return{bal,paid,owe,tx}}
+function renderMoney(){
+ if(view!=='money')return;
+ const list=Object.entries(EX).filter(([,e])=>e).map(([id,e])=>({...e,id}));
+ const total=list.reduce((s,e)=>s+toT(e),0);
+ $('rateb').innerHTML=`¥1 = NT$<b class="num">${st.rate.toFixed(4)}</b>・改匯率${ic('chev')}`;
+ $('mtotal').innerHTML=`${show(total)}<small>總花費・約 ${showAlt(total)}・${list.length} 筆</small>`;
+ $('mcur').innerHTML=chips('mc',[['TWD','用台幣看'],['JPY','用日幣看']],mcur);
+ const S2=settle();
+ $('ppl').innerHTML=st.members.map(m=>{const b=S2.bal[m.id]||0;return`<div class="pp"><b>${esc(m.name)}</b><span class="num ${b>0.5?'pos':b<-0.5?'neg':''}">${b>0.5?'+':b<-0.5?'−':''}${show(Math.abs(b))}</span><div class="meta">付了 ${show(S2.paid[m.id]||0)}・應分 ${show(S2.owe[m.id]||0)}</div></div>`}).join('');
+ $('settle').innerHTML=S2.tx.map(([a,b,x])=>`<li><span><b>${esc(mname(a))}</b> 給 <b>${esc(mname(b))}</b></span><span class="num">${show(x)}<small>${showAlt(x)}</small></span></li>`).join('')||`<li><span>${list.length?'大家都結清了':'還沒有記帳'}</span></li>`;
+ const by={};list.forEach(e=>{(by[e.date]=by[e.date]||[]).push(e)});
+ const dates=Object.keys(by).sort();
+ $('xlist').innerHTML=dates.map(d=>{const L=d&&d.includes('-')?dl(d):{md:'其他',wd:''};const arr=by[d].sort((a,b)=>(b.t||0)-(a.t||0));const sum=arr.reduce((s,e)=>s+toT(e),0);
+  return`<div class="xday"><span>${L.md} ${L.wd}</span><span class="num">${show(sum)}</span></div><ul class="xl">${arr.map(e=>`<li class="xi c-${e.cat}" data-x="${esc(e.id)}" tabindex="0"><span class="dot">${esc((XCM[e.cat]||'其他')[0])}</span><div class="bd"><b>${esc(e.title||XCM[e.cat]||'支出')}</b><div class="meta">${esc(mname(e.payer))} 付・${e.split.length===st.members.length?'大家平分':'分給 '+e.split.map(mname).map(esc).join('、')}</div></div><div class="amt num">${e.cur==='JPY'?fJ(e.amt):fT(e.amt)}<small>${e.cur==='JPY'?fT(toT(e)):fJ(e.amt/(e.rate||st.rate))}</small></div></li>`).join('')}</ul>`}).join('')||'<div class="empty">按「記一筆」開始記帳</div>';
+}
+function expForm(id){
+ const e=id?EX[id]:null;const all=st.members.map(m=>m.id);
+ const tripDays=st.days.map(d=>d.d);const today=(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')})();
+ const v=e||{amt:'',cur:'JPY',cat:'food',payer:st.members[0].id,split:all,date:tripDays.includes(today)?today:st.days[st.cur].d,title:''};
+ const dOpts=[...new Set([...tripDays,v.date])].sort().map(d=>[d,d.includes('-')?dl(d).md:d]);
+ openSheet(`<h3>${e?'編輯支出':'記一筆'}</h3>
+ <div class="chips" style="margin-top:8px">${chips('cur',[['JPY','¥ 日幣'],['TWD','NT$ 台幣']],v.cur)}</div>
+ <div class="amtin"><span class="num" id="csym" style="font-size:28px;font-weight:700">${v.cur==='JPY'?'¥':'NT$'}</span><input name="amt" inputmode="decimal" placeholder="0" value="${esc(v.amt)}" aria-label="金額" autocomplete="off"></div>
+ <div class="conv num" id="conv"></div>
+ <span class="lbl">項目</span><input class="field" name="title" value="${esc(v.title||'')}" placeholder="例：一蘭拉麵、Suica 加值">
+ <span class="lbl">分類</span><div class="chips">${chips('cat',XC,v.cat)}</div>
+ <span class="lbl">誰付的</span><div class="chips cw">${chips('payer',st.members.map(m=>[m.id,m.name]),v.payer)}</div>
+ <span class="lbl">分給誰（平分）<span id="per"></span></span><div class="chips cw">${st.members.map(m=>`<label class="chip ck"><input type="checkbox" name="split" value="${esc(m.id)}"${v.split.includes(m.id)?' checked':''}><span>${esc(m.name)}</span></label>`).join('')}</div>
+ <span class="lbl">日期</span><div class="chips">${chips('date',dOpts,v.date)}</div>
+ <div class="acts">${e?'<button class="btn del" type="button" id="del">刪除</button>':''}<button class="btn wide" type="button" id="cancel">取消</button><button class="btn pri wide" type="submit">${e?'完成':'記下'}</button></div>`,f=>{
+  const amt=parseFloat(String(f.get('amt')).replace(/,/g,''));const split=f.getAll('split');
+  if(!(amt>0)){toast('請輸入金額',1);return}if(!split.length){toast('至少選一個人分',1);return}
+  const cur=f.get('cur');const o={amt,cur,rate:cur==='JPY'?(e&&e.cur==='JPY'&&e.rate)||st.rate:undefined,title:(f.get('title')||'').trim(),cat:f.get('cat'),payer:f.get('payer'),split,date:f.get('date'),t:e?e.t:Date.now()};
+  if(o.rate===undefined)delete o.rate;closeSheet();putX(id||uid()+uid(),o);toast(e?'已更新':'已記下',1)});
+ const upd=()=>{const cur=(sheet.querySelector('[name=cur]:checked')||{}).value;const a=parseFloat(String(sheet.querySelector('[name=amt]').value).replace(/,/g,''))||0;
+  $('csym').textContent=cur==='JPY'?'¥':'NT$';$('conv').textContent=a?(cur==='JPY'?'≈ '+fT(a*st.rate):'≈ '+fJ(a/st.rate)):'';
+  const n=sheet.querySelectorAll('[name=split]:checked').length;const t=cur==='JPY'?a*st.rate:a;$('per').textContent=n&&a?`・每人 ${fT(t/n)}／${fJ(t/n/st.rate)}`:''};
+ sheet.oninput=upd;sheet.onchange=upd;upd();$('cancel').onclick=closeSheet;
+ if(e)$('del').onclick=()=>{const old=EX[id];closeSheet();putX(id,null);xundo=()=>putX(id,old);toast('已刪除這筆')};
+ if(!e)setTimeout(()=>sheet.querySelector('[name=amt]').focus(),300);
+}
+let xundo=null;
+function memberForm(){
+ const used=new Set(Object.values(EX).flatMap(e=>e?[e.payer,...e.split]:[]));
+ const rows=m=>`<div class="mrow"><input class="field" data-mid="${esc(m.id)}" value="${esc(m.name)}" placeholder="名字">${used.has(m.id)?'':`<button class="btn" type="button" data-rm="${esc(m.id)}">移除</button>`}</div>`;
+ openSheet(`<h3>成員</h3><p class="meta">一起分帳的人，有記過帳的人不能移除。</p><div id="mlist">${st.members.map(rows).join('')}</div>
+ <button class="btn" type="button" id="madd" style="width:100%">＋ 加一個人</button>
+ <div class="acts"><button class="btn wide" type="button" id="cancel">取消</button><button class="btn pri wide" type="submit">完成</button></div>`,()=>{
+  snap();const ms=[...sheet.querySelectorAll('[data-mid]')].map(i=>({id:i.dataset.mid,name:i.value.trim()})).filter(m=>m.name);
+  if(!ms.length){toast('至少要有一個人',1);return}
+  const keep=st.members.filter(m=>used.has(m.id)&&!ms.find(x=>x.id===m.id));st.members=[...ms,...keep];closeSheet();commit('成員已更新',1);renderMoney()});
+ $('cancel').onclick=closeSheet;
+ $('madd').onclick=()=>{$('mlist').insertAdjacentHTML('beforeend',rows({id:uid(),name:''}));$('mlist').lastElementChild.querySelector('input').focus()};
+ $('mlist').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)b.parentElement.remove()};
+}
+function rateForm(){
+ openSheet(`<h3>匯率</h3><span class="lbl">1 日圓 = 幾台幣（新記的日幣帳會用這個匯率）</span>
+ <input class="field num" name="rate" inputmode="decimal" value="${st.rate}">
+ <button class="btn" type="button" id="fetchr" style="width:100%;margin-top:10px">抓最新匯率</button><p class="meta" id="rnote">資料來源 open.er-api.com，信用卡實際匯率會略有不同。</p>
+ <div class="acts"><button class="btn wide" type="button" id="cancel">取消</button><button class="btn pri wide" type="submit">完成</button></div>`,f=>{
+  const r=parseFloat(f.get('rate'));if(!(r>0&&r<1)){toast('匯率看起來不對',1);return}snap();st.rate=r;closeSheet();commit('匯率已更新',1);renderMoney()});
+ $('cancel').onclick=closeSheet;
+ $('fetchr').onclick=async()=>{$('rnote').textContent='抓取中…';try{const d=await (await fetch('https://open.er-api.com/v6/latest/JPY')).json();const r=d.rates.TWD;sheet.querySelector('[name=rate]').value=r.toFixed(4);$('rnote').textContent='最新：'+r.toFixed(4)+'（'+(d.time_last_update_utc||'').slice(5,16)+'），按完成套用'}catch(e){$('rnote').textContent='抓不到，請手動輸入'}};
+}
+$('vs').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)};
+$('addx').onclick=()=>expForm(null);$('memb').onclick=memberForm;$('rateb').onclick=rateForm;
+$('mcur').onchange=e=>{mcur=e.target.value;try{localStorage.setItem('tokyo-mcur',mcur)}catch(x){}renderMoney()};
+$('xlist').addEventListener('click',e=>{const li=e.target.closest('[data-x]');if(li)expForm(li.dataset.x)});
+$('xlist').addEventListener('keydown',e=>{if(e.key==='Enter'){const li=e.target.closest('[data-x]');if(li)expForm(li.dataset.x)}});
+
 // 雲端同步：GitHub Pages 用 Firebase，在 Claude 上用內建 db
 const FB='https://tokyo-drift-3b933-default-rtdb.asia-southeast1.firebasedatabase.app/trips/tokyo.json';
 const setSync=(t,c)=>{const s=$('sync');s.textContent=t;s.className=c||''};
@@ -491,18 +644,26 @@ if(window.claude&&window.claude.use){(async()=>{try{
  doc.onSnapshot(s=>{const cache=s.metadata&&s.metadata.fromCache;if(!s.exists&&cache)return;clearTimeout(timer);remote(s.exists?s.data():null,!cache)},()=>setSync('同步失敗','bad'));
 }catch(e){}})()}
 else if(window.EventSource&&location.protocol==='https:'){
- writer=async v=>{const r=await fetch(FB,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});if(!r.ok)throw r.status};
+ const FBX=FB.replace(/\.json$/,'/exp/');
+ xwriter=async(id,v)=>{const r=await fetch(FBX+enc(id)+'.json',v?{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)}:{method:'DELETE'});if(!r.ok)throw r.status};
+ writer=async v=>{const r=await fetch(FB,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)});if(!r.ok)throw r.status};
  setSync('同步中');
  const es=new EventSource(FB);
- const refetch=()=>fetch(FB).then(r=>r.json()).then(d=>remote(d,true)).catch(()=>{});
- es.addEventListener('put',e=>{try{const m=JSON.parse(e.data);if(m.path==='/')remote(m.data,true);else refetch()}catch(x){}});
- es.addEventListener('patch',refetch);
+ const refetch=()=>fetch(FB).then(r=>r.json()).then(d=>{remote(d,true);setEX(d&&d.exp)}).catch(()=>{});
+ const setEX=x=>{const local=EX;EX=x||{};for(const[k,v]of Object.entries(local))if(!(k in EX)&&v&&!v.synced){EX[k]=v;xwriter(k,v).catch(()=>{})}for(const v of Object.values(EX))if(v)v.synced=1;saveEX();renderMoney()};
+ const onEv=(e,patch)=>{try{const m=JSON.parse(e.data),p=m.path;
+  if(p==='/'){if(patch&&m.data&&!m.data.json&&!m.data.exp)return;if(!patch){remote(m.data,true);setEX(m.data&&m.data.exp)}else refetch();return}
+  const g=p.match(/^\/exp(?:\/([^/]+))?(\/.*)?$/);
+  if(g){if(!g[1]){if(patch)Object.assign(EX,m.data);else EX=m.data||{}}else if(!g[2]){if(m.data)EX[g[1]]={...m.data,synced:1};else delete EX[g[1]]}else{refetch();return}saveEX();renderMoney();return}
+  refetch()}catch(x){}};
+ es.addEventListener('put',e=>onEv(e,false));
+ es.addEventListener('patch',e=>onEv(e,true));
  es.onerror=()=>setSync('連線中斷','bad');
  es.onopen=()=>{if($('sync').className==='bad')setSync('已同步','ok')};
 }else setSync('本機');
 
 const ro=new ResizeObserver(()=>drawMap(plan(st.days[st.cur])));ro.observe($('map'));
-render();
+render();setView(view);
 }
 </script>
 </body>
