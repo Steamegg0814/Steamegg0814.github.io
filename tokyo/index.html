@@ -205,6 +205,8 @@ body:not(.money) #vmoney,body:not(.money) #addx{display:none}
 .geor b{display:block;font-size:15px;font-weight:500}
 #pmap{height:190px;border-radius:14px;margin-top:10px;background:var(--soft);z-index:1}
 #pmap.dk .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
+.stn{color:var(--ink);font-size:13px;flex-basis:100%;order:5}
+.mv .pill{order:-1}
 footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;margin:0 auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -249,7 +251,7 @@ footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;mar
   <div><h3>明細</h3><div id="xlist"></div></div>
  </div>
 </main>
-<footer>交通時間依距離估算，實際請按「路線」開 Google Maps。年末年始（12/29–1/3）許多景點、店家休息或縮短營業，出發前請確認。</footer>
+<footer>交通時間依距離估算，實際請按「路線」開 Google Maps。年末年始（12/29–1/3）許多景點、店家休息或縮短營業，出發前請確認。車站資料：國土交通省「國土數值情報（鐵道資料）」；路線查詢連到 Yahoo!乗換案内。</footer>
 
 <button class="btn pri" id="addx" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>記一筆</button>
 <div class="scrim" id="scrim"></div>
@@ -368,16 +370,26 @@ const findIt=id=>{let i=st.pool.findIndex(x=>x.id===id);if(i>=0)return{list:st.p
 function plan(day){
  const H=hpt(day.hotel);let t=tm(day.start)??540,prev=H,move=0;const out=[];
  day.items.forEach((it,i)=>{const p=pt(it);let tr=null,wait=0,late=0;
-  if(!it.skip||(i>0&&!day.items[i-1].skip)){tr=mv(prev,p);if(tr){t+=tr.m;move+=tr.m}}
+  const dep=t;if(!it.skip||(i>0&&!day.items[i-1].skip)){tr=mv(prev,p);if(tr){t+=tr.m;move+=tr.m}}
   const f=tm(it.fixed);if(f!=null){if(i===0&&it.skip)t=f;else if(t>f)late=t-f;else{wait=f-t;t=f}}
   const s=t;t+=+it.dur||0;if(it.arr)t=tm(it.arr);
-  out.push({it,p,tr,wait,late,s,e:t,from:prev});prev=p});
+  out.push({it,p,tr,wait,late,s,e:t,from:prev,dep});prev=p});
  const last=day.items[day.items.length-1];
  const back=last&&last.k==='flight'&&!last.arr?null:{tr:mv(prev,H),from:prev,to:H};
- if(back){if(back.tr)move+=back.tr.m;back.t=t+(back.tr?back.tr.m:0)}
+ if(back){back.dep=t;if(back.tr)move+=back.tr.m;back.t=t+(back.tr?back.tr.m:0)}
  return{rows:out,H,back,move,first:day.items[0]&&day.items[0].skip}
 }
-const mvHtml=(tr,from,to)=>tr?`<span class="pill">${ic(tr.icon)}${tr.mode} <b class="num">${tr.m}</b> 分</span><a href="${gdir(from,to,tr.walk)}" target="_blank" rel="noopener">路線${ic('chev')}</a>`:'';
+let STN=null;
+fetch('stations.json').then(r=>r.json()).then(d=>{STN=d;render()}).catch(()=>{});
+const STNFIX={nrt:'成田空港',yuzawa:'ガーラ湯沢'};
+function nearStn(p){if(!STN)return null;if(STNFIX[p.area]&&hav(p,{lat:A[p.area][2],lng:A[p.area][3]})<1)return{n:STNFIX[p.area],km:0};let b=null,bd=1e9;for(const s of STN){const d=hav(p,{lat:s[1],lng:s[2]});if(d<bd){bd=d;b=s}}return b&&bd<3?{n:b[0],km:bd}:null}
+const stnQ=n=>n.replace(/〈.*?〉|\(.*?\)/g,'');
+function yahoo(a,b,dayD,dep){const[y,m,d]=dayD.split('-');const t=Math.max(0,Math.round(dep));const hh=String(Math.floor(t/60)%24).padStart(2,'0'),mm=String(t%60).padStart(2,'0');
+ return`https://transit.yahoo.co.jp/search/result?from=${enc(stnQ(a))}&to=${enc(stnQ(b))}&y=${y}&m=${m}&d=${d}&hh=${hh}&m1=${mm[0]}&m2=${mm[1]}&type=1`}
+function stnHtml(tr,from,to,dep){if(!tr||tr.walk)return'';const a=nearStn(from),b=nearStn(to);if(!a||!b||a.n===b.n)return'';
+ const w=x=>x.km>0.15?`（走 ${Math.ceil(x.km*14/1)} 分）`:'';
+ return`<span class="stn">${esc(a.n)}站${w(a)} → ${esc(b.n)}站${w(b)}</span><a href="${yahoo(a.n,b.n,st.days[st.cur].d,dep)}" target="_blank" rel="noopener">乘換案內${ic('chev')}</a>`}
+const mvHtml=(tr,from,to,dep)=>tr?`<span class="pill">${ic(tr.icon)}${tr.mode} <b class="num">${tr.m}</b> 分</span>${stnHtml(tr,from,to,dep)}<a href="${gdir(from,to,tr.walk)}" target="_blank" rel="noopener">路線${ic('chev')}</a>`:'';
 function links(it,ak){const L=[],u=safeUrl(it.link),isT=/tabelog/.test(u);
  if(u)L.push(`<a class="${isT?'tb':''}" href="${esc(u)}" target="_blank" rel="noopener">${ic(isT?'fork':'link')}${isT?'Tabelog':'連結'}</a>`);
  if(it.k==='food'&&!isT)L.push(`<a class="tb" href="${tabe(ak,it.kw||nm(it))}" target="_blank" rel="noopener">${ic('fork')}Tabelog 搜尋</a>`);
@@ -398,7 +410,7 @@ function render(){
  $('hstart').style.display=P.first?'none':'';
  $('hstart').innerHTML=`<div class="it"><div class="tm num">${esc(day.start)}</div><div class="card"><div class="ct"><b>從飯店出發</b></div><div class="meta">${esc(A[day.hotel][0])}</div></div></div>`;
  $('tl').innerHTML=P.rows.map(r=>{const it=r.it,a=A[r.p.area]||{};
-  let m=mvHtml(r.tr,r.from,r.p);
+  let m=mvHtml(r.tr,r.from,r.p,r.dep);
   if(r.wait>=10)m+=`<span class="gap">空檔 ${r.wait} 分</span>`;
   if(r.late)m+=`<span class="late">趕不上 ${esc(it.fixed)}，晚 ${r.late} 分</span>`;
   const note=it.note||(it.sid&&SM[it.sid][7])||'';
@@ -410,7 +422,7 @@ function render(){
   <div class="meta">${esc(meta)}</div>${note?`<div class="note">${esc(note)}</div>`:''}<div class="links">${links(it,r.p.area)}</div></div></div></li>`}).join('')
   ||'<li class="st empty-row" data-empty="1"><div class="mv"></div><div class="empty">把下方的候選卡片拖到這裡</div></li>';
  const b=P.back;$('hend').style.display=b?'':'none';
- if(b)$('hend').innerHTML=`<div class="mv">${mvHtml(b.tr,b.from,b.to)}</div><div class="it"><div class="tm num">${fm(b.t)}</div><div class="card"><div class="ct"><b>回到飯店</b></div><div class="meta">${esc(A[day.hotel][0])}</div></div></div>`;
+ if(b)$('hend').innerHTML=`<div class="mv">${mvHtml(b.tr,b.from,b.to,b.dep)}</div><div class="it"><div class="tm num">${fm(b.t)}</div><div class="card"><div class="ct"><b>回到飯店</b></div><div class="meta">${esc(A[day.hotel][0])}</div></div></div>`;
  drawMap(P);renderPool();if(window.Sortable)bindTabs();
 }
 function renderPool(){
