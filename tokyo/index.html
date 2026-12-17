@@ -185,11 +185,6 @@ body:not(.more) #vmore{display:none}
 .dh h2 .wx{display:flex;align-items:baseline;gap:4px;margin:8px 0 0;font-size:15px;font-weight:500;color:var(--mute)}
 .dh h2 .wx span{font-size:inherit;margin:0;color:var(--ink)}
 .wx b{color:var(--ink)}
-.rt{flex-basis:100%;order:4;display:grid;gap:6px;margin-top:2px}
-.rs{display:block;background:var(--soft);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--ink);border-left:4px solid var(--lc,var(--acc))}
-.rs b{font-size:14px}
-.rs small{display:block;color:var(--mute)}
-.rw{font-size:12px;color:var(--mute);padding-left:4px}
 .tip{flex-basis:100%;order:6;font-size:12px;color:var(--mute);background:var(--soft);border-radius:10px;padding:6px 10px}
 .bk-done{--bk:var(--ok)}.bk-need{--bk:var(--food)}.bk-wait{--bk:var(--shop)}
 .bkt{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff;background:var(--bk);flex:none}
@@ -296,9 +291,6 @@ footer{color:var(--mute);font-size:12px;padding:0 16px 40px;max-width:1180px;mar
   <form id="todof" style="display:flex;gap:8px;margin-top:10px"><input class="field" id="todoi" placeholder="新增待辦，例如：訂某某餐廳" style="flex:1"><button class="btn pri" type="submit">加入</button></form></div>
  <div class="box"><h3>天氣預報</h3><div id="wxlist" class="info"></div><p class="meta">資料來源 Open-Meteo，出發前 16 天內才有預報。</p></div>
  <div class="box"><h3>把行程加到手機行事曆</h3><p class="meta">下載 .ics 檔，iPhone 會問要不要加到行事曆。行程改了要重新匯出一次。</p><button class="btn pri" type="button" id="ics" style="width:100%;margin-top:8px">匯出行事曆</button></div>
- <div class="box"><h3>在行程上直接顯示換乘路線（選用）</h3>
-  <p class="meta">填入 Google Maps API key 後，每段交通會直接寫出「搭哪條線、往哪個方向、從哪站到哪站、幾點發車」，交通時間也改用 Google 的時刻表。不填就維持現在的估算＋乘換案內按鈕。</p>
-  <input class="field" id="gkey" placeholder="AIza…" autocomplete="off" style="margin-top:8px"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri wide" type="button" id="gkeys">儲存</button><button class="btn wide" type="button" id="gkeyc">清除路線快取</button></div><p class="meta" id="gkeyn"></p></div>
  <div class="box"><h3>實用資訊</h3><div class="info">
   <div>住宿：大和 Roynet 東京大崎　<a href="https://www.google.com/maps/search/?api=1&query=%E3%83%80%E3%82%A4%E3%83%AF%E3%83%AD%E3%82%A4%E3%83%8D%E3%83%83%E3%83%88%E3%83%9B%E3%83%86%E3%83%AB%E6%9D%B1%E4%BA%AC%E5%A4%A7%E5%B4%8E" target="_blank" rel="noopener">地圖</a></div>
   <div>去程 CX450 12/27 12:50 台北 → 16:50 成田<br>回程 CX451 1/1 15:30 成田 → 18:35 台北</div>
@@ -425,41 +417,16 @@ const findIt=id=>{let i=st.pool.findIndex(x=>x.id===id);if(i>=0)return{list:st.p
 function plan(day){
  const H=hpt(day.hotel);let t=tm(day.start)??540,prev=H,move=0;const out=[];
  day.items.forEach((it,i)=>{const p=pt(it);let tr=null,wait=0,late=0;
-  const dep=t;if(!it.skip||(i>0&&!day.items[i-1].skip)){tr=gTr(mv(prev,p),prev,p,day.d,t);if(tr){t+=tr.m;move+=tr.m}}
+  const dep=t;if(!it.skip||(i>0&&!day.items[i-1].skip)){tr=mv(prev,p);if(tr){t+=tr.m;move+=tr.m}}
   const f=tm(it.fixed);if(f!=null){if(i===0&&it.skip)t=f;else if(t>f)late=t-f;else{wait=f-t;t=f}}
   const s=t;t+=+it.dur||0;if(it.arr)t=tm(it.arr);
   out.push({it,p,tr,wait,late,s,e:t,from:prev,dep});prev=p});
  const last=day.items[day.items.length-1];
- const back=last&&last.k==='flight'&&!last.arr?null:{tr:gTr(mv(prev,H),prev,H,day.d,t),from:prev,to:H};
+ const back=last&&last.k==='flight'&&!last.arr?null:{tr:mv(prev,H),from:prev,to:H};
  if(back){back.dep=t;if(back.tr)move+=back.tr.m;back.t=t+(back.tr?back.tr.m:0)}
  return{rows:out,H,back,move,first:day.items[0]&&day.items[0].skip}
 }
 
-// ===== Google 換乘路線（選用，需要 key） =====
-const GR={};try{Object.assign(GR,JSON.parse(localStorage.getItem('tokyo-gr-v1'))||{})}catch(e){}
-let gReady=null,gBad=false;const gq=[];let gRunning=false;
-window.gm_authFailure=()=>{gBad=true;toast('Google API key 無效或未開通',1);const n=$('gkeyn');if(n)n.textContent='key 無效：請確認已啟用 Maps JavaScript API 和 Directions API'};
-function gLoad(){if(!st.gkey||gBad)return Promise.reject();if(gReady)return gReady;
- gReady=new Promise((res,rej)=>{window.__gcb=()=>res(google.maps);const s=document.createElement('script');s.src=`https://maps.googleapis.com/maps/api/js?key=${enc(st.gkey)}&language=zh-TW&region=JP&callback=__gcb&loading=async`;s.onerror=()=>{gReady=null;rej()};document.head.appendChild(s)});return gReady}
-const gK=(a,b,d,dep)=>`${(+a.lat).toFixed(4)},${(+a.lng).toFixed(4)}>${(+b.lat).toFixed(4)},${(+b.lng).toFixed(4)}@${d}T${Math.floor(dep/30)*30}`;
-function gTr(tr,a,b,d,dep){if(!tr||tr.walk||!st.gkey||gBad)return tr;const k=gK(a,b,d,dep),g=GR[k];
- if(g&&g.ok)return{...tr,m:g.m,g,mode:'大眾運輸'};if(!g)gWant(k,a,b,d,dep);return tr}
-function gWant(k,a,b,d,dep){if(gq.some(x=>x.k===k))return;gq.push({k,a,b,d,dep});if(!gRunning)setTimeout(gRun,0)}
-async function gRun(){gRunning=true;let changed=false;
- try{const maps=await gLoad();const svc=new maps.DirectionsService();
-  while(gq.length){const q=gq.shift();if(GR[q.k])continue;const[y,mo,da]=q.d.split('-').map(Number);
-   const when=new Date(Date.UTC(y,mo-1,da,0,Math.floor(q.dep/30)*30-540));
-   try{const res=await svc.route({origin:{lat:+q.a.lat,lng:+q.a.lng},destination:{lat:+q.b.lat,lng:+q.b.lng},travelMode:'TRANSIT',transitOptions:{departureTime:when}});
-    const leg=res.routes[0].legs[0];const steps=[];
-    for(const s of leg.steps){if(s.travel_mode==='TRANSIT'){const td=s.transit||s.transit_details||{};const ln=td.line||{};
-      steps.push({t:'T',line:ln.short_name||ln.name||'',name:ln.name||'',veh:(ln.vehicle&&ln.vehicle.name)||'',head:td.headsign||'',from:(td.departure_stop||{}).name||'',to:(td.arrival_stop||{}).name||'',n:td.num_stops||0,dt:(td.departure_time||{}).text||'',col:/^#[0-9a-f]{3,8}$/i.test(ln.color||'')?ln.color:''})}
-     else{const m=Math.round(s.duration.value/60);const l=steps[steps.length-1];if(l&&l.t==='W')l.m+=m;else steps.push({t:'W',m})}}
-    GR[q.k]={ok:1,m:Math.max(1,Math.round(leg.duration.value/60)),steps}}
-   catch(e){GR[q.k]={ok:0}}
-   changed=true;await new Promise(r=>setTimeout(r,250))}}
- catch(e){gq.length=0}
- gRunning=false;if(changed){try{localStorage.setItem('tokyo-gr-v1',JSON.stringify(GR))}catch(e){}if(!sheet.classList.contains('open'))render()}}
-function gHtml(g){return`<div class="rt">${g.steps.map(s=>s.t==='W'?(s.m>0?`<span class="rw">步行 ${s.m} 分</span>`:''):`<span class="rs" style="${s.col?'--lc:'+s.col:''}"><b>${esc(s.line)}</b>${s.head?` 往 ${esc(s.head)}`:''}<small>${esc(s.from)} → ${esc(s.to)}${s.n?`（${s.n} 站）`:''}${s.dt?`・${esc(s.dt)} 發車`:''}</small></span>`).join('')}</div>`}
 let STN=null;
 fetch('stations.json').then(r=>r.json()).then(d=>{STN=d;render()}).catch(()=>{});
 const STNFIX={nrt:'成田空港',yuzawa:'ガーラ湯沢'};
@@ -471,7 +438,7 @@ function stnHtml(tr,from,to,dep){if(!tr||tr.walk)return'';const a=nearStn(from),
  const w=x=>x.km>0.15?`（走 ${Math.ceil(x.km*14/1)} 分）`:'';
  return`<span class="stn">${esc(a.n)}站${w(a)} → ${esc(b.n)}站${w(b)}</span><a href="${yahoo(a.n,b.n,st.days[st.cur].d,dep)}" target="_blank" rel="noopener">乘換案內${ic('chev')}</a>`}
 const apTip=(a,b)=>{const s=[a.area,b.area];return s.includes('nrt')&&(s.includes('osaki')||s.includes('shinagawa'))?`<span class="tip">成田 ⇄ 大崎：N'EX 直達品川，或搭直通都營淺草線・京急的京成列車到品川（看班次），再轉 JR 山手線 1 站</span>`:''};
-const mvHtml=(tr,from,to,dep)=>tr?`<span class="pill">${ic(tr.icon)}${tr.mode} <b class="num">${tr.m}</b> 分</span>${tr.g?'':stnHtml(tr,from,to,dep)}${tr.g?gHtml(tr.g):''}${tr.g?'':apTip(from,to)}<a href="${gdir(from,to,tr.walk)}" target="_blank" rel="noopener">路線${ic('chev')}</a>`:'';
+const mvHtml=(tr,from,to,dep)=>tr?`<span class="pill">${ic(tr.icon)}${tr.mode} <b class="num">${tr.m}</b> 分</span>${stnHtml(tr,from,to,dep)}${apTip(from,to)}<a href="${gdir(from,to,tr.walk)}" target="_blank" rel="noopener">路線${ic('chev')}</a>`:'';
 function links(it,ak){const L=[],u=safeUrl(it.link),isT=/tabelog/.test(u);
  if(u)L.push(`<a class="${isT?'tb':''}" href="${esc(u)}" target="_blank" rel="noopener">${ic(isT?'fork':'link')}${isT?'Tabelog':'連結'}</a>`);
  if(it.k==='food'&&!isT)L.push(`<a class="tb" href="${tabe(ak,it.kw||nm(it))}" target="_blank" rel="noopener">${ic('fork')}Tabelog 搜尋</a>`);
@@ -822,13 +789,10 @@ function wxHtml(d){const w=WX[d];return w?`<span class="wx">${WXT(w.c)} <b class
 function renderMore(){
  $('todo').innerHTML=st.todo.map(t=>`<li class="${t.done?'done':''}"><label><input type="checkbox" data-td="${esc(t.id)}"${t.done?' checked':''}><span>${esc(t.t)}</span></label><button type="button" data-tdx="${esc(t.id)}" aria-label="刪除">✕</button></li>`).join('');
  $('wxlist').innerHTML=st.days.map(d=>{const l=dl(d.d),w=WX[d.d];return`<div><b class="num">${l.md}</b> ${l.wd.slice(1)}　${w?`${WXT(w.c)} ${Math.round(w.hi)}° / ${Math.round(w.lo)}°・降雨 ${w.p??'-'}%`:'<span class="meta">預報還沒出來</span>'}</div>`}).join('');
- $('gkey').value=st.gkey||'';$('gkeyn').textContent=st.gkey?(gBad?'key 無效':'已啟用，行程頁會自動查路線'):'';
 }
 $('todo').addEventListener('change',e=>{const t=st.todo.find(x=>x.id===e.target.dataset.td);if(t){t.done=e.target.checked?1:0;commit();renderMore()}});
 $('todo').addEventListener('click',e=>{const b=e.target.closest('[data-tdx]');if(!b)return;snap();st.todo=st.todo.filter(x=>x.id!==b.dataset.tdx);commit('已刪除');renderMore()});
 $('todof').onsubmit=e=>{e.preventDefault();const t=$('todoi').value.trim();if(!t)return;st.todo.push({id:uid(),t,done:0});$('todoi').value='';commit();renderMore()};
-$('gkeys').onclick=()=>{const k=$('gkey').value.trim();st.gkey=k||undefined;gBad=false;gReady=null;commit(k?'已儲存，回行程頁看路線':'已移除 key',1);renderMore()};
-$('gkeyc').onclick=()=>{for(const k in GR)delete GR[k];try{localStorage.removeItem('tokyo-gr-v1')}catch(e){}toast('已清除，會重新查詢',1);render()};
 $('ics').onclick=()=>{const pad=n=>String(n).padStart(2,'0');const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//tokyo-trip//zh-TW','CALSCALE:GREGORIAN'];
  const z=(d,m)=>{const[y,mo,da]=d.split('-').map(Number);const t=new Date(Date.UTC(y,mo-1,da,0,m-540));return t.getUTCFullYear()+pad(t.getUTCMonth()+1)+pad(t.getUTCDate())+'T'+pad(t.getUTCHours())+pad(t.getUTCMinutes())+'00Z'};
  const ex=s=>String(s||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
